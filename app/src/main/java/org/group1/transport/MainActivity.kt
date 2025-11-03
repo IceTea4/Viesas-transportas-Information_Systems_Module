@@ -10,6 +10,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import org.group1.transport.ui.screen.route.RouteScreen
 import org.group1.transport.ui.screen.analytics.AnalyticsScreen
+import org.group1.transport.ui.screen.analytics.functions.BusStopAnalyticsScreen
+import org.group1.transport.ui.screen.analytics.functions.PeakHoursScreen
+import org.group1.transport.ui.screen.analytics.functions.RouteEffectivenessBalanceScreen
+import org.group1.transport.ui.screen.analytics.functions.TransportTypeAnalyticsScreen
+import org.group1.transport.ui.screen.analytics.functions.UserTripListScreen
 import org.group1.transport.ui.screen.users.UsersScreen
 import org.group1.transport.ui.screen.busstop.create.BusStopCreateScreen
 import org.group1.transport.ui.screen.busstop.view.BusStopViewScreen
@@ -47,6 +52,21 @@ class MainActivity : ComponentActivity() {
                     }
                     composable(route = "analytics") {
                         AnalyticsScreen(navController)
+                    }
+                    composable(route = "analytics/busstop") {
+                        BusStopAnalyticsScreen(navController)
+                    }
+                    composable(route = "analytics/peakhours") {
+                        PeakHoursScreen(navController)
+                    }
+                    composable(route = "analytics/routeeffectivenessbalance") {
+                        RouteEffectivenessBalanceScreen(navController)
+                    }
+                    composable(route = "analytics/transporttypeanalytics") {
+                        TransportTypeAnalyticsScreen(navController)
+                    }
+                    composable(route = "analytics/usertriplist") {
+                        UserTripListScreen(navController)
                     }
                     composable(route = "busstopView/{busstopId}") {
                         BusStopViewScreen(navController)

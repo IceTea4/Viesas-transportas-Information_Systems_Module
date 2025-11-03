@@ -1,17 +1,22 @@
 package org.group1.transport.ui.screen.analytics
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import org.group1.transport.ui.compose.NavigationButtonBar
 import org.group1.transport.ui.compose.TopBar
 
 @Composable
-fun AnalyticsScreen(navController: NavHostController) {
+fun AnalyticsScreen(navController: NavHostController, modifier: Modifier = Modifier) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
@@ -27,7 +32,60 @@ fun AnalyticsScreen(navController: NavHostController) {
             NavigationButtonBar(navController)
         },
     ) { innerPadding ->
-        Text("Analytics",
-            modifier = Modifier.padding(innerPadding))
+
+        Column(
+            modifier = Modifier
+                .padding(innerPadding)
+                .padding(16.dp)
+        ) {
+            Text(
+                "Analytics Subsystem",
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Button(
+                onClick = {
+                    navController.navigate("analytics/busstop")
+                },
+                modifier = Modifier.padding(bottom = 8.dp)
+            ) {
+                Text("Bus Stop Analytics")
+            }
+
+            Button(
+                onClick = {
+                    // Need to replace "functions/PeakHours.kt" with the exact route string.
+                    navController.navigate("analytics/peakhours")
+                },
+                modifier = Modifier.padding(bottom = 8.dp)
+            ) {
+                Text("Peak Hours Analysis")
+            }
+
+            Button(
+                onClick = {
+                    navController.navigate("analytics/routeeffectiveness")
+                }
+            ) {
+                Text("Route Effectiveness Balance")
+            }
+
+            Button(
+                onClick = {
+                    navController.navigate("analytics/transporttype")
+                }
+            ) {
+                Text("Transport Type Analytics")
+            }
+
+            Button(
+                onClick = {
+                    navController.navigate("analytics/triplist")
+                }
+            ) {
+                Text("User Trip List")
+            }
+        }
     }
 }

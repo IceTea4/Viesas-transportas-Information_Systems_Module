@@ -53,19 +53,19 @@ class MainActivity : ComponentActivity() {
                     composable(route = "analytics") {
                         AnalyticsScreen(navController)
                     }
-                    composable(route = "analytics/busstop") {
+                    composable(route = "analytics/BusStop") {
                         BusStopAnalyticsScreen(navController)
                     }
-                    composable(route = "analytics/peakhours") {
+                    composable(route = "analytics/PeakHours") {
                         PeakHoursScreen(navController)
                     }
-                    composable(route = "analytics/routeeffectivenessbalance") {
+                    composable(route = "analytics/RouteEffectivenessBalance") {
                         RouteEffectivenessBalanceScreen(navController)
                     }
-                    composable(route = "analytics/transporttypeanalytics") {
+                    composable(route = "analytics/TransportType") {
                         TransportTypeAnalyticsScreen(navController)
                     }
-                    composable(route = "analytics/usertriplist") {
+                    composable(route = "analytics/TripList") {
                         UserTripListScreen(navController)
                     }
                     composable(route = "busstopView/{busstopId}") {

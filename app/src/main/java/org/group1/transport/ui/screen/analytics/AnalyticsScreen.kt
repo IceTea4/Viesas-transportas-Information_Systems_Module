@@ -46,7 +46,7 @@ fun AnalyticsScreen(navController: NavHostController, modifier: Modifier = Modif
 
             Button(
                 onClick = {
-                    navController.navigate("analytics/busstop")
+                    navController.navigate("analytics/BusStop")
                 },
                 modifier = Modifier.padding(bottom = 8.dp)
             ) {
@@ -56,7 +56,7 @@ fun AnalyticsScreen(navController: NavHostController, modifier: Modifier = Modif
             Button(
                 onClick = {
                     // Need to replace "functions/PeakHours.kt" with the exact route string.
-                    navController.navigate("analytics/peakhours")
+                    navController.navigate("analytics/PeakHours")
                 },
                 modifier = Modifier.padding(bottom = 8.dp)
             ) {
@@ -65,7 +65,7 @@ fun AnalyticsScreen(navController: NavHostController, modifier: Modifier = Modif
 
             Button(
                 onClick = {
-                    navController.navigate("analytics/routeeffectiveness")
+                    navController.navigate("analytics/RouteEffectivenessBalance")
                 }
             ) {
                 Text("Route Effectiveness Balance")
@@ -73,7 +73,7 @@ fun AnalyticsScreen(navController: NavHostController, modifier: Modifier = Modif
 
             Button(
                 onClick = {
-                    navController.navigate("analytics/transporttype")
+                    navController.navigate("analytics/TransportType")
                 }
             ) {
                 Text("Transport Type Analytics")
@@ -81,7 +81,7 @@ fun AnalyticsScreen(navController: NavHostController, modifier: Modifier = Modif
 
             Button(
                 onClick = {
-                    navController.navigate("analytics/triplist")
+                    navController.navigate("analytics/TripList")
                 }
             ) {
                 Text("User Trip List")

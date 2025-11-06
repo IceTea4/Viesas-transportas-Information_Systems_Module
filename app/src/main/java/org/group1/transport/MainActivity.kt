@@ -19,6 +19,7 @@ import org.group1.transport.ui.screen.users.UsersScreen
 import org.group1.transport.ui.screen.busstop.create.BusStopCreateScreen
 import org.group1.transport.ui.screen.busstop.view.BusStopViewScreen
 import org.group1.transport.ui.screen.busstops.BusStopsScreen
+import org.group1.transport.ui.screen.login.LoginScreen
 import org.group1.transport.ui.settings.TransportScreen
 import org.group1.transport.ui.theme.AppTheme
 
@@ -33,8 +34,15 @@ class MainActivity : ComponentActivity() {
 
                 NavHost(
                     navController = navController,
-                    startDestination = "route"
+                    startDestination = "login"
                 ) {
+                    composable(route = "login") {
+                        LoginScreen(navController) {
+                            navController.navigate("route"){
+                                popUpTo("login"){ inclusive = true}
+                            }
+                        }
+                    }
                     composable(route = "busstops") {
                         BusStopsScreen(navController)
                     }

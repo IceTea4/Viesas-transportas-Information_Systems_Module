@@ -29,7 +29,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
 import androidx.navigation.NavHostController
-import org.aj.transport.R
+import org.group1.transport.R
 import org.group1.transport.ui.compose.FloatingSave
 import org.group1.transport.ui.compose.LabeledTextField
 import org.group1.transport.ui.compose.TopBar

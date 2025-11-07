@@ -49,6 +49,18 @@ class MainActivity : ComponentActivity() {
                     composable(route = "route") {
                         RouteScreen(navController)
                     }
+                    composable(route = "support/setting") {
+                        org.group1.transport.ui.screen.support.view.SupportSettingScreen()
+                    }
+                    composable(route = "support/notifications") {
+                        org.group1.transport.ui.screen.support.view.SupportNotificationsScreen()
+                    }
+                    composable(route = "support/operator") {
+                        org.group1.transport.ui.screen.support.view.SupportOperatorScreen()
+                    }
+                    composable(route = "support/help") {
+                        org.group1.transport.ui.screen.support.view.SupportHelpChatScreen()
+                    }
                     composable(route = "transport") {
                         TransportScreen(navController)
                     }

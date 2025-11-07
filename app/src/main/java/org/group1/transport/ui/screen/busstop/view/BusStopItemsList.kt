@@ -11,7 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import org.aj.transport.R
+import org.group1.transport.R
 import org.group1.transport.ui.compose.TitledDivider
 import org.group1.transport.ui.theme.dimensions
 

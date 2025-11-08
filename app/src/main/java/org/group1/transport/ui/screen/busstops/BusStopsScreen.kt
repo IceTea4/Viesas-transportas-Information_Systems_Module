@@ -31,7 +31,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
-import org.aj.transport.R
+import org.group1.transport.R
 import org.group1.transport.db.BusStopEntity
 import org.group1.transport.lang.otherwise
 import org.group1.transport.lang.then

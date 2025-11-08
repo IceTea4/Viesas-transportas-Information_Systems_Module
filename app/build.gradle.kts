@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "org.aj.transport"
+    namespace = "org.group1.transport"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "org.aj.transport"
+        applicationId = "org.group1.transport"
         minSdk = 31
         targetSdk = 35
         versionCode = 1
@@ -66,6 +66,7 @@ dependencies {
     implementation(libs.androidx.room.common.jvm)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.room.ktx)
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -74,4 +75,5 @@ dependencies {
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
     implementation(libs.compose)
+    implementation("androidx.compose.material:material-icons-extended-android:1.7.0-alpha08") // Or the latest version matching your Compose version
 }

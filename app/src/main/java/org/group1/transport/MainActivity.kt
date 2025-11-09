@@ -9,6 +9,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import org.group1.transport.ui.screen.route.RouteScreen
+import org.group1.transport.ui.screen.route.RouteFinder
 import org.group1.transport.ui.screen.analytics.AnalyticsScreen
 import org.group1.transport.ui.screen.analytics.functions.BusStopAnalyticsScreen
 import org.group1.transport.ui.screen.analytics.functions.PeakHoursScreen
@@ -20,6 +21,10 @@ import org.group1.transport.ui.screen.busstop.create.BusStopCreateScreen
 import org.group1.transport.ui.screen.busstop.view.BusStopViewScreen
 import org.group1.transport.ui.screen.busstops.BusStopsScreen
 import org.group1.transport.ui.screen.login.LoginScreen
+import org.group1.transport.ui.screen.transport.CheckRoute
+import org.group1.transport.ui.screen.transport.LaikinasAutobusas // laikinas
+import org.group1.transport.ui.screen.transport.NewRoute
+import org.group1.transport.ui.screen.transport.EditRoute
 import org.group1.transport.ui.settings.TransportScreen
 import org.group1.transport.ui.theme.AppTheme
 
@@ -90,6 +95,26 @@ class MainActivity : ComponentActivity() {
                     }
                     composable(route = "busstopView/{busstopId}") {
                         BusStopViewScreen(navController)
+                    }
+                    // laikinas
+                    composable(route = "bus"){
+                        LaikinasAutobusas(navController)
+                    }
+                    // laikinas gal
+                    composable(route = "giveRoute"){
+                        NewRoute(navController)
+                    }
+                    // laikinas gal
+                    composable(route = "editRoute"){
+                        EditRoute(navController)
+                    }
+                    // laikinas gal
+                    composable(route = "checkRoute"){
+                        CheckRoute(navController)
+                    }
+                    // laikinas gal
+                    composable(route = "findFastest"){
+                        RouteFinder(navController)
                     }
                 }
             }

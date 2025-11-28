@@ -5,7 +5,7 @@
     <string name="no_busstops_found">No busstops found</string>
     <string name="search_busstops">Search busstops...</string>
     <string name="busstop_name">Bus stop name</string>
-    <string name="busstop_item">Bus stop item</string>
+    <string name="busstop_item">Close bus stops</string>
     <string name="included_items">Included items</string>
     <string name="excluded_items">Excluded items</string>
     <string name="cancel">Cancel</string>

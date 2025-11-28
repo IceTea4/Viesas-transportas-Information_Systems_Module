@@ -28,7 +28,9 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
+import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import kotlinx.coroutines.launch
 import org.group1.transport.R
 import org.group1.transport.ui.compose.FloatingSave
 import org.group1.transport.ui.compose.LabeledTextField
@@ -83,7 +85,13 @@ fun BusStopCreateScreen(
                 isSingleLine = true,
                 isError = state.nameError,
                 onValueChange = model::setName,
-                onDone = model::validateName
+                onDone = {
+                    var isValid = false
+                    model.viewModelScope.launch {
+                        isValid = model.validateName()
+                    }
+                    isValid
+                }
             )
 
             BusStopItem(

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.group1.transport.db.BusStopDao
 import org.group1.transport.db.BusStopEntity
 import org.group1.transport.lang.then
@@ -54,32 +56,50 @@ class BusStopCreateModel(
     }
 
     fun save() {
-        if (!validateName()) {
-            return
-        }
+        viewModelScope.launch {
+            if (!validateName()) {
+                return@launch
+            }
 
-        stateValue = stateValue.copy(
-            busstop = stateValue.busstop.trim()
-        )
+            stateValue = stateValue.copy(
+                busstop = stateValue.busstop.trim()
+            )
 
-        viewModelScope.launch(Dispatchers.IO) {
-            if (dao.upsert(stateValue.busstop)) {
-                BusStopCreateAction.Back.send()
-            } else {
-                stateValue = stateValue.copy(
-                    nameError = true
-                )
+            viewModelScope.launch(Dispatchers.IO) {
+                if (dao.upsert(stateValue.busstop)) {
+                    BusStopCreateAction.Back.send()
+                } else {
+                    stateValue = stateValue.copy(
+                        nameError = true
+                    )
+                }
             }
         }
     }
 
-    fun validateName(): Boolean {
-        return stateValue.busstop.name.isBlank().then {
+    suspend fun validateName(): Boolean {
+        val newname = stateValue.busstop.name.trim().lowercase()
+
+        if (newname.isBlank()) {
             stateValue = stateValue.copy(
                 busstop = stateValue.busstop.copy(name = ""),
                 nameError = true
             )
-        }.not()
+            return false
+        }
+
+        val busStops = withContext(Dispatchers.IO) {
+            dao.selectAll().first()
+        }
+
+        val isDuplicate = busStops.any { it.name.trim().lowercase() == newname }
+
+        if (isDuplicate) {
+            stateValue = stateValue.copy(nameError = true)
+            return false
+        }
+
+        return true
     }
 
     fun setName(value: String) {
@@ -97,7 +117,7 @@ class BusStopCreateModel(
     }
 
     fun validateItem(): Boolean {
-        return (stateValue.item in stateValue.busstop.items).then {
+        return (stateValue.item.trim().lowercase() in stateValue.busstop.items.map { it.lowercase() }).then {
             stateValue = stateValue.copy(
                 itemError = true
             )

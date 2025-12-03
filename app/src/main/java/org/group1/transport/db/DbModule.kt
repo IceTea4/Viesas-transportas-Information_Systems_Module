@@ -9,11 +9,31 @@ val dbModule = module {
         Room.databaseBuilder(
             androidContext(),
             AppDatabase::class.java,
-            "org.aj.transport.db"
-        ).build()
+            "org.aj.transport.v2.db"
+        ).fallbackToDestructiveMigration(dropAllTables = true).build()
     }
 
     single {
         get<AppDatabase>().busstops()
+    }
+
+    single {
+        get<AppDatabase>().routes()
+    }
+
+    single {
+        get<AppDatabase>().users()
+    }
+
+    single {
+        get<AppDatabase>().trips()
+    }
+
+    single {
+        get<AppDatabase>().tickets()
+    }
+
+    single {
+        get<AppDatabase>().vehicles()
     }
 }

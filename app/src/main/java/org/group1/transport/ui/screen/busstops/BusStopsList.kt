@@ -30,14 +30,13 @@ fun BusStopsList(
     ) {
         items(
             items = busstops,
-            key = { it.id },
+            key = { it.id.toString() },
         ) { busstop ->
             SwipeToDelete(
-                key = busstop.id,
+                key = busstop.id.toString(),
                 onDelete = { onDelete(busstop) },
                 modifier = Modifier.fillMaxWidth()
                     .clickable(onClick = { onTap(busstop) })
-                    .animateItem()
             ) {
                 Text(
                     text = busstop.name,

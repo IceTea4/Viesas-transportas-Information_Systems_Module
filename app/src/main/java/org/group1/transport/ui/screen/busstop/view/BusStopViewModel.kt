@@ -13,10 +13,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import org.group1.transport.db.BusStopDao
 import org.group1.transport.db.BusStopEntity
-import java.util.UUID
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BusStopViewModel(
@@ -33,9 +31,9 @@ class BusStopViewModel(
 
     init {
         savedStateHandle.getStateFlow("busstopId", null as String?)
-            .flatMapLatest { it ->
-                it?.let {
-                    dao.select(UUID.fromString(it))
+            .flatMapLatest { busStopIdString ->
+                busStopIdString?.toIntOrNull()?.let {
+                    dao.select(it)
                 } ?: flowOf(newBusStop())
             }
             .flowOn(Dispatchers.IO)
@@ -44,61 +42,12 @@ class BusStopViewModel(
             }
             .launchIn(viewModelScope)
     }
-
-    fun include(item: String) {
-        val busstop = stateValue.busstop.copy(
-            included = stateValue.busstop.included + item
-        )
-
-        viewModelScope.launch(Dispatchers.IO) {
-            dao.upsert(busstop)
-        }
-
-        stateValue = stateValue.copy(busstop = busstop)
-    }
-
-    fun exclude(item: String) {
-        val busstop = stateValue.busstop.copy(
-            excluded = stateValue.busstop.excluded + item
-        )
-
-        viewModelScope.launch(Dispatchers.IO) {
-            dao.upsert(busstop)
-        }
-
-        stateValue = stateValue.copy(busstop = busstop)
-    }
-
-    fun reset(item: String) {
-        val busstop = stateValue.busstop.copy(
-            included = stateValue.busstop.included - item,
-            excluded = stateValue.busstop.excluded - item
-        )
-
-        viewModelScope.launch(Dispatchers.IO) {
-            dao.upsert(busstop)
-        }
-
-        stateValue = stateValue.copy(busstop = busstop)
-    }
-
-    fun clear() {
-        val busstop = stateValue.busstop.copy(
-            items = stateValue.busstop.items,
-            included = emptyList(),
-            excluded = emptyList(),
-        )
-
-        viewModelScope.launch(Dispatchers.IO) {
-            dao.upsert(busstop)
-        }
-
-        stateValue = stateValue.copy(busstop = busstop)
-    }
 }
 
 private fun newBusStop() = BusStopEntity(
-    id = UUID.randomUUID(),
+    id = 0,
     name = "",
-    items = emptyList()
+    address = "",
+    latitude = 0.0,
+    longitude = 0.0
 )

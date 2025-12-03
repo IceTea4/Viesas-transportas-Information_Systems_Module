@@ -4,7 +4,6 @@ import org.group1.transport.db.BusStopEntity
 
 data class BusStopCreateState(
     val busstop: BusStopEntity,
-    val item: String = "",
     val nameError: Boolean = false,
-    val itemError: Boolean = false
+    val addressError: Boolean = false,
 )

@@ -8,7 +8,6 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
-import java.util.UUID
 
 @Dao
 interface BusStopDao {
@@ -28,8 +27,8 @@ interface BusStopDao {
     suspend fun delete(data: BusStopEntity)
 
     @Query("SELECT * FROM busstop WHERE id=:id")
-    fun select(id: UUID): Flow<BusStopEntity>
+    fun select(id: Int): Flow<BusStopEntity>
 
-    @Query("SELECT * FROM busstop ORDER BY clicks DESC")
+    @Query("SELECT * FROM busstop ORDER BY name ASC")
     fun selectAll(): Flow<List<BusStopEntity>>
 }

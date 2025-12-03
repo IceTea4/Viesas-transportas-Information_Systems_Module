@@ -21,7 +21,8 @@ fun LabeledTextField(
     isError: Boolean,
     onValueChange: (String) -> Unit,
     onDone: () -> Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default
 ) {
     val focusManager = LocalFocusManager.current
     val activity = LocalActivity.current
@@ -35,8 +36,8 @@ fun LabeledTextField(
         isError = isError,
         onValueChange = onValueChange,
         singleLine = isSingleLine,
-        keyboardOptions = KeyboardOptions(
-            imeAction = if (isSingleLine) ImeAction.Done else ImeAction.Default
+        keyboardOptions = keyboardOptions.copy(
+            imeAction = if (isSingleLine) ImeAction.Done else keyboardOptions.imeAction
         ),
         keyboardActions = KeyboardActions(
             onDone = {

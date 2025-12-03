@@ -1,17 +1,27 @@
 package org.group1.transport.db
 
+import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
-import androidx.room.Database
 
 @Database(
-    version = 1,
+    version = 7, // Incremented the version number
     entities = [
-        BusStopEntity::class
+        BusStopEntity::class,
+        RouteEntity::class,
+        UserEntity::class,
+        TripEntity::class,
+        TicketEntity::class,
+        VehicleEntity::class
     ],
     exportSchema = false
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase: RoomDatabase() {
     abstract fun busstops(): BusStopDao
+    abstract fun routes(): RouteDao
+    abstract fun users(): UserDao
+    abstract fun trips(): TripDao
+    abstract fun tickets(): TicketDao
+    abstract fun vehicles(): VehicleDao
 }

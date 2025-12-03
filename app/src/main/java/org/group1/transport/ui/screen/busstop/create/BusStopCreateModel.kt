@@ -21,8 +21,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.group1.transport.db.BusStopDao
 import org.group1.transport.db.BusStopEntity
-import org.group1.transport.lang.then
-import java.util.UUID
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BusStopCreateModel(
@@ -42,11 +40,13 @@ class BusStopCreateModel(
         set(value) = stateFlow.update { value }
 
     init {
-        savedStateHandle.getStateFlow("busstopId", null as String?)
-            .flatMapLatest { it ->
-                it?.let {
-                    dao.select(UUID.fromString(it))
-                } ?: flowOf(newBusStop())
+        savedStateHandle.getStateFlow("busstopId", -1)
+            .flatMapLatest { busStopId ->
+                if (busStopId != -1) {
+                    dao.select(busStopId)
+                } else {
+                    flowOf(newBusStop())
+                }
             }
             .flowOn(Dispatchers.IO)
             .onEach {
@@ -57,7 +57,7 @@ class BusStopCreateModel(
 
     fun save() {
         viewModelScope.launch {
-            if (!validateName()) {
+            if (!validate()) {
                 return@launch
             }
 
@@ -77,14 +77,16 @@ class BusStopCreateModel(
         }
     }
 
-    suspend fun validateName(): Boolean {
-        val newname = stateValue.busstop.name.trim().lowercase()
+    private suspend fun validate(): Boolean {
+        val name = stateValue.busstop.name.trim()
+        val address = stateValue.busstop.address.trim()
 
-        if (newname.isBlank()) {
-            stateValue = stateValue.copy(
-                busstop = stateValue.busstop.copy(name = ""),
-                nameError = true
-            )
+        if (name.isBlank()) {
+            stateValue = stateValue.copy(nameError = true)
+            return false
+        }
+        if (address.isBlank()) {
+            stateValue = stateValue.copy(addressError = true)
             return false
         }
 
@@ -92,7 +94,9 @@ class BusStopCreateModel(
             dao.selectAll().first()
         }
 
-        val isDuplicate = busStops.any { it.name.trim().lowercase() == newname }
+        val isDuplicate = busStops.any {
+            it.id != stateValue.busstop.id && it.name.trim().equals(name, ignoreCase = true)
+        }
 
         if (isDuplicate) {
             stateValue = stateValue.copy(nameError = true)
@@ -109,71 +113,25 @@ class BusStopCreateModel(
         )
     }
 
-    fun setItem(value: String) {
+    fun setAddress(value: String) {
         stateValue = stateValue.copy(
-            item = value,
-            itemError = false
+            busstop = stateValue.busstop.copy(address = value),
+            addressError = false
         )
     }
 
-    fun validateItem(): Boolean {
-        return (stateValue.item.trim().lowercase() in stateValue.busstop.items.map { it.lowercase() }).then {
-            stateValue = stateValue.copy(
-                itemError = true
-            )
-        }.not()
-    }
-
-    fun addItem(): Boolean {
-        if (stateValue.item.isBlank()) {
-            stateValue = stateValue.copy(
-                item = "",
-                itemError = false
-            )
-            return true
-        }
-
-        if (!validateItem()) {
-            return false
-        }
-
-        val item = stateValue.item.trim()
-
+    fun setLatitude(value: String) {
+        val latitude = value.toDoubleOrNull() ?: 0.0
         stateValue = stateValue.copy(
-            busstop = stateValue.busstop.copy(
-                items = listOf(item) + stateValue.busstop.items,
-            ),
-            item = "",
-            itemError = false
-        )
-
-        BusStopCreateAction.EditItem.send()
-
-        return false
-    }
-
-    fun deleteItem(item: String) {
-        stateValue = stateValue.copy(
-            busstop = stateValue.busstop.copy(
-                items = stateValue.busstop.items - item,
-                excluded = stateValue.busstop.excluded - item
-            )
+            busstop = stateValue.busstop.copy(latitude = latitude)
         )
     }
 
-    fun editItem(item: String) {
-        if (stateValue.item.isNotBlank()) {
-            return
-        }
-
-        deleteItem(item)
-
+    fun setLongitude(value: String) {
+        val longitude = value.toDoubleOrNull() ?: 0.0
         stateValue = stateValue.copy(
-            item = item,
-            itemError = false
+            busstop = stateValue.busstop.copy(longitude = longitude)
         )
-
-        BusStopCreateAction.EditItem.send()
     }
 
     private fun BusStopCreateAction.send() {
@@ -185,10 +143,13 @@ class BusStopCreateModel(
 
 private fun BusStopEntity.trim() = copy(
     name = name.trim(),
+    address = address.trim()
 )
 
 private fun newBusStop() = BusStopEntity(
-    id = UUID.randomUUID(),
+    id = 0,
     name = "",
-    items = emptyList()
+    address = "",
+    latitude = 0.0,
+    longitude = 0.0
 )

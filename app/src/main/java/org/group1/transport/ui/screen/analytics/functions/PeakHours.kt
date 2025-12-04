@@ -1,4 +1,5 @@
 package org.group1.transport.ui.screen.analytics.functions
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,31 +10,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import org.group1.transport.ui.compose.NavigationButtonBar
 import org.group1.transport.ui.compose.TopBar
+import org.koin.androidx.compose.koinViewModel
 
 data class PeakHoursData(val timeInterval: String, val tickets: Int)
 
 @Composable
-fun PeakHoursScreen(navController: NavHostController) {
-    // --- Placeholder Data ---
-    // The data is designed to be sorted in descending order of tickets
-    val peakHoursData = listOf(
-        PeakHoursData("07:30 - 08:00", 875),
-        PeakHoursData("17:00 - 17:30", 850),
-        PeakHoursData("08:00 - 08:30", 790),
-        PeakHoursData("17:30 - 18:00", 755),
-        PeakHoursData("16:30 - 17:00", 610),
-        PeakHoursData("12:00 - 12:30", 525),
-        PeakHoursData("07:00 - 07:30", 490),
-        PeakHoursData("18:00 - 18:30", 380),
-        PeakHoursData("11:30 - 12:00", 295),
-        PeakHoursData("19:00 - 19:30", 185)
-    )
+fun PeakHoursScreen(navController: NavHostController, viewModel: PeakHoursViewModel = koinViewModel()) {
+    val peakHoursData by viewModel.peakHoursData.collectAsState()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),

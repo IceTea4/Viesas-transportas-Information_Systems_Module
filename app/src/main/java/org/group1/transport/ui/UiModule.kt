@@ -1,5 +1,7 @@
 package org.group1.transport.ui
 
+import org.group1.transport.ui.screen.analytics.functions.BusStopAnalyticsViewModel
+import org.group1.transport.ui.screen.analytics.functions.PeakHoursViewModel
 import org.group1.transport.ui.screen.busstop.create.BusStopCreateModel
 import org.group1.transport.ui.screen.busstop.view.BusStopViewModel
 import org.group1.transport.ui.screen.busstops.BusStopsModel
@@ -15,5 +17,11 @@ val uiModule = module {
     }
     viewModel {
         BusStopViewModel(get(), get())
+    }
+    viewModel {
+        PeakHoursViewModel(get())
+    }
+    viewModel {
+        BusStopAnalyticsViewModel(get())
     }
 }

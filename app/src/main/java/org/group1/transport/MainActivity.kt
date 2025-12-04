@@ -27,10 +27,34 @@ import org.group1.transport.ui.screen.transport.NewRoute
 import org.group1.transport.ui.screen.transport.EditRoute
 import org.group1.transport.ui.settings.TransportScreen
 import org.group1.transport.ui.theme.AppTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import org.group1.transport.db.*
+import org.koin.android.ext.android.inject
+import java.time.LocalTime
+import java.util.Calendar
+import java.util.Date
+import kotlin.random.Random
 
 class MainActivity : ComponentActivity() {
+
+    private val database: AppDatabase by inject()
+    private val userDao: UserDao by inject()
+    private val busStopDao: BusStopDao by inject()
+    // private val routeDao: RouteDao by inject()
+    private val tripDao: TripDao by inject()
+    private val ticketDao: TicketDao by inject()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // --- Data Population ---
+        CoroutineScope(Dispatchers.IO).launch {
+            database.clearAllTables()
+            populateDatabase()
+        }
+
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         enableEdgeToEdge()
         setContent {
@@ -119,5 +143,100 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private suspend fun populateDatabase() {
+        // 1. Add Users and capture their generated IDs
+        val userIds = (1..10).map {
+            userDao.insert(UserEntity(
+                name = "User$it",
+                surname = "Surname$it",
+                email = "user$it@example.com",
+                password = "password",
+                username = "user$it",
+                city = "City$it",
+                address = "Address$it",
+                notifications = it % 2 == 0,
+                isBlocked = false,
+                role = if (it == 1) Role.ADMINISTRATOR else Role.USER
+            ))
+        }
+
+        // 2. Add Bus Stops and capture their generated IDs
+        val busStopIds = (1..20).map {
+            busStopDao.insert(BusStopEntity(
+                name = "Bus Stop $it",
+                address = "Stop Address $it",
+                latitude = 54.9 + it * 0.01,
+                longitude = 23.9 + it * 0.01
+            ))
+        }
+
+        // 3. Add Routes and capture their generated IDs
+        /*
+        val routeIds = (1..5).map {
+            routeDao.insert(RouteEntity(
+                start = "Start Point $it",
+                end = "End Point $it",
+                totalDuration = Random.nextLong(1800, 7200),
+                totalDistance = Random.nextDouble(5.0, 25.0)
+            ))
+        }
+        */
+
+        // 4. Add Trips and capture their generated IDs
+        val tripIds = (1..30).map {
+            val calendar = Calendar.getInstance().apply {
+                add(Calendar.DAY_OF_YEAR, -Random.nextInt(0, 45))
+            }
+            tripDao.insert(TripEntity(
+                startAddress = "Start Address For Trip $it",
+                endAddress = "End Address For Trip $it",
+                creationDate = calendar.time,
+                departureTime = LocalTime.of(Random.nextInt(6, 22), Random.nextInt(0, 60)),
+                arrivalTime = LocalTime.of(Random.nextInt(7, 23), Random.nextInt(0, 60)),
+                duration = Random.nextInt(10, 60),
+                distance = Random.nextDouble(2.0, 15.0),
+                transferCount = Random.nextInt(0, 3),
+                userId = userIds.random().toInt()
+            ))
+        }
+
+        // 5. Add Tickets using the real, captured IDs
+        val tickets = (1..100).map {
+            val calendar = Calendar.getInstance().apply {
+                add(Calendar.DAY_OF_YEAR, -Random.nextInt(0, 40))
+            }
+            val activationTime = LocalTime.of(Random.nextInt(0, 24), Random.nextInt(0, 60))
+            TicketEntity(
+                activationTime = activationTime,
+                activationDate = calendar.time,
+                price = Random.nextDouble(1.0, 5.0),
+                expiryDate = Date(calendar.time.time + 3600000),
+                status = Status.entries.random(),
+                tripId = tripIds.random().toInt(),
+                busStopId = busStopIds.random().toInt(),
+                userId = userIds.random().toInt()
+            )
+        }
+        tickets.forEach { ticketDao.insert(it) }
+
+        // 6. Add 10 specific tickets for testing peak hours
+        val peakHourTestTickets = (1..10).map {
+            val calendar = Calendar.getInstance().apply {
+                add(Calendar.DAY_OF_YEAR, -Random.nextInt(0, 29))
+            }
+            TicketEntity(
+                activationTime = LocalTime.of(10, Random.nextInt(30, 60)),
+                activationDate = calendar.time,
+                price = 1.5,
+                expiryDate = Date(calendar.time.time + 3600000),
+                status = Status.ACTIVATED,
+                tripId = tripIds.random().toInt(),
+                busStopId = busStopIds.random().toInt(),
+                userId = userIds.random().toInt()
+            )
+        }
+        peakHourTestTickets.forEach { ticketDao.insert(it) }
     }
 }

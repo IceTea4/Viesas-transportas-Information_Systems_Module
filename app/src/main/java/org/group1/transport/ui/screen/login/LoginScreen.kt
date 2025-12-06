@@ -1,24 +1,11 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package org.group1.transport.ui.screen.login
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -29,6 +16,8 @@ import org.koin.androidx.compose.koinViewModel
 fun LoginScreen(navController: NavHostController, onLoginSuccess: () -> Unit) {
     val viewModel: LoginViewModel = koinViewModel()
     val loginState by viewModel.loginState.collectAsState()
+    val screenMode by viewModel.screenMode.collectAsState()
+    val registerUiState by viewModel.registerUiState.collectAsState()
 
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -46,63 +35,232 @@ fun LoginScreen(navController: NavHostController, onLoginSuccess: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(text = "Login", style = MaterialTheme.typography.headlineLarge)
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        OutlinedTextField(
-            value = username,
-            onValueChange = { username = it },
-            label = { Text("Username") },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        OutlinedTextField(
-            value = password,
-            onValueChange = { password = it },
-            label = { Text("Password") },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        when (val state = loginState) {
-            is LoginState.Idle -> {
-                Button(
-                    onClick = { viewModel.login(username, password) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Login")
-                }
-            }
-            is LoginState.Loading -> {
-                CircularProgressIndicator()
-            }
-            is LoginState.Error -> {
-                Text(text = state.message, color = MaterialTheme.colorScheme.error)
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = { viewModel.login(username, password) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Login")
-                }
-            }
-            is LoginState.Success -> { /* Handled by LaunchedEffect */ }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Button(
-            onClick = {
-                // Guest access does not require credentials
-                onLoginSuccess()
+        Text(
+            text = when (screenMode) {
+                ScreenMode.Login -> "Login"
+                ScreenMode.RegisterForm -> "Register"
+                ScreenMode.CodeConfirm -> "Enter Verification Code"
             },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Continue as Guest")
+            style = MaterialTheme.typography.headlineLarge
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        when (screenMode) {
+            ScreenMode.Login -> {
+                LoginSection(
+                    username = username,
+                    password = password,
+                    onUsernameChange = { username = it },
+                    onPasswordChange = { password = it },
+                    loginState = loginState,
+                    onLoginClick = { viewModel.login(username, password) },
+                    onGuestClick = { onLoginSuccess() },
+                    onRegisterClick = { viewModel.goToRegisterForm() }
+                )
+            }
+            ScreenMode.RegisterForm -> {
+                RegisterFormSection(
+                    state = registerUiState,
+                    onFieldChange = { field, value -> viewModel.onRegisterFieldChange(field, value) },
+                    onSubmitClick = { viewModel.submitRegistrationForm() },
+                    onBackToLoginClick = { viewModel.backToLogin() }
+                )
+            }
+            ScreenMode.CodeConfirm -> {
+                CodeConfirmSection(
+                    generatedCodePreview = registerUiState.generatedCode,
+                    errorMessage = registerUiState.errorMessage,
+                    onConfirm = { code -> viewModel.confirmCodeAndRegister(code) },
+                    onBackToLoginClick = { viewModel.backToLogin() }
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun LoginSection(
+    username: String,
+    password: String,
+    onUsernameChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    loginState: LoginState,
+    onLoginClick: () -> Unit,
+    onGuestClick: () -> Unit,
+    onRegisterClick: () -> Unit
+) {
+    OutlinedTextField(
+        value = username,
+        onValueChange = onUsernameChange,
+        label = { Text("Username") },
+        modifier = Modifier.fillMaxWidth()
+    )
+
+    Spacer(modifier = Modifier.height(16.dp))
+
+    OutlinedTextField(
+        value = password,
+        onValueChange = onPasswordChange,
+        label = { Text("Password") },
+        modifier = Modifier.fillMaxWidth()
+    )
+
+    Spacer(modifier = Modifier.height(24.dp))
+
+    when (loginState) {
+        is LoginState.Idle, is LoginState.Error -> {
+            if (loginState is LoginState.Error) {
+                Text(text = loginState.message, color = MaterialTheme.colorScheme.error)
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+            Button(onClick = onLoginClick, modifier = Modifier.fillMaxWidth()) {
+                Text("Login")
+            }
+        }
+        is LoginState.Loading -> CircularProgressIndicator()
+        is LoginState.Success -> {}
+    }
+
+    Spacer(modifier = Modifier.height(16.dp))
+
+    Button(onClick = onGuestClick, modifier = Modifier.fillMaxWidth()) {
+        Text("Continue as Guest")
+    }
+
+    Spacer(modifier = Modifier.height(8.dp))
+
+    Text(
+        text = "Register",
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.clickable { onRegisterClick() }.padding(top = 8.dp)
+    )
+}
+
+@Composable
+private fun RegisterFormSection(
+    state: RegisterUiState,
+    onFieldChange: (RegisterField, String) -> Unit,
+    onSubmitClick: () -> Unit,
+    onBackToLoginClick: () -> Unit
+) {
+    // Required fields (validation enforces only these)
+    OutlinedTextField(
+        value = state.username,
+        onValueChange = { onFieldChange(RegisterField.Username, it) },
+        label = { Text("Username (required)") },
+        modifier = Modifier.fillMaxWidth()
+    )
+    Spacer(modifier = Modifier.height(12.dp))
+
+    OutlinedTextField(
+        value = state.email,
+        onValueChange = { onFieldChange(RegisterField.Email, it) },
+        label = { Text("Email (Gmail, required)") },
+        modifier = Modifier.fillMaxWidth()
+    )
+    Spacer(modifier = Modifier.height(12.dp))
+
+    OutlinedTextField(
+        value = state.password,
+        onValueChange = { onFieldChange(RegisterField.Password, it) },
+        label = { Text("Password (required)") },
+        modifier = Modifier.fillMaxWidth()
+    )
+
+    Spacer(modifier = Modifier.height(20.dp))
+
+    // Optional fields (won’t block registration if empty)
+    OutlinedTextField(
+        value = state.name,
+        onValueChange = { onFieldChange(RegisterField.Name, it) },
+        label = { Text("Name (optional)") },
+        modifier = Modifier.fillMaxWidth()
+    )
+    Spacer(modifier = Modifier.height(12.dp))
+
+    OutlinedTextField(
+        value = state.surname,
+        onValueChange = { onFieldChange(RegisterField.Surname, it) },
+        label = { Text("Surname (optional)") },
+        modifier = Modifier.fillMaxWidth()
+    )
+    Spacer(modifier = Modifier.height(12.dp))
+
+    OutlinedTextField(
+        value = state.city,
+        onValueChange = { onFieldChange(RegisterField.City, it) },
+        label = { Text("City (optional)") },
+        modifier = Modifier.fillMaxWidth()
+    )
+    Spacer(modifier = Modifier.height(12.dp))
+
+    OutlinedTextField(
+        value = state.address,
+        onValueChange = { onFieldChange(RegisterField.Address, it) },
+        label = { Text("Address (optional)") },
+        modifier = Modifier.fillMaxWidth()
+    )
+
+    Spacer(modifier = Modifier.height(16.dp))
+
+    state.errorMessage?.let {
+        Text(text = it, color = MaterialTheme.colorScheme.error)
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+
+    Button(onClick = onSubmitClick, modifier = Modifier.fillMaxWidth()) {
+        Text("Send Code")
+    }
+
+    Spacer(modifier = Modifier.height(8.dp))
+
+    Text(
+        text = "Back to Login",
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.clickable { onBackToLoginClick() }
+    )
+}
+
+@Composable
+private fun CodeConfirmSection(
+    generatedCodePreview: String,
+    errorMessage: String?,
+    onConfirm: (String) -> Unit,
+    onBackToLoginClick: () -> Unit
+) {
+    Text(text = "Prototype code (not sent): $generatedCodePreview")
+    Spacer(modifier = Modifier.height(12.dp))
+
+    var code by remember { mutableStateOf("") }
+
+    OutlinedTextField(
+        value = code,
+        onValueChange = {
+            val filtered = it.filter { ch -> ch.isDigit() }.take(6)
+            code = filtered
+        },
+        label = { Text("Enter 6-digit code") },
+        supportingText = { Text("You have time while the app session is active") },
+        modifier = Modifier.fillMaxWidth()
+    )
+
+    Spacer(modifier = Modifier.height(12.dp))
+
+    errorMessage?.let {
+        Text(text = it, color = MaterialTheme.colorScheme.error)
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+
+    Button(onClick = { onConfirm(code) }, modifier = Modifier.fillMaxWidth()) {
+        Text("Confirm Registration")
+    }
+
+    Spacer(modifier = Modifier.height(8.dp))
+
+    Text(
+        text = "Back to Login",
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.clickable { onBackToLoginClick() }
+    )
 }

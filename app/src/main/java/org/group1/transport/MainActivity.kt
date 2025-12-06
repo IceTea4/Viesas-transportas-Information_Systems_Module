@@ -163,7 +163,7 @@ class MainActivity : ComponentActivity() {
             ))
         }
 
-        // Insert user for testing
+        // Insert some users for testing
         val testId = userDao.insert(UserEntity(
             name = "Adrijus",
             surname = "Palevičius",
@@ -172,6 +172,30 @@ class MainActivity : ComponentActivity() {
             username = "4dr1jus",
             city = "Kaunas",
             address = "Kauno g. 20",
+            notifications = false,
+            isBlocked = false,
+            role = Role.ADMINISTRATOR))
+
+        val testId2 = userDao.insert(UserEntity(
+            name = "AretasN",
+            surname = "PupelisN",
+            email = "thesatera27@gmail.com",
+            password = "AretasN",
+            username = "AretasN",
+            city = "Kaunas",
+            address = "Kauno g. 67",
+            notifications = false,
+            isBlocked = false,
+            role = Role.USER))
+
+        val testId3 = userDao.insert(UserEntity(
+            name = "AretasA",
+            surname = "PupelisA",
+            email = "thesatera27@gmail.com",
+            password = "AretasA",
+            username = "AretasA",
+            city = "Kaunas",
+            address = "Kauno g. 67",
             notifications = false,
             isBlocked = false,
             role = Role.ADMINISTRATOR))

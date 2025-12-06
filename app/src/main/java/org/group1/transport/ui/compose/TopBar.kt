@@ -1,16 +1,26 @@
 package org.group1.transport.ui.compose
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.*
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import org.group1.transport.db.Role
+import org.group1.transport.db.SessionManager
+import org.group1.transport.db.UserDao
+import org.koin.compose.koinInject
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -41,7 +51,7 @@ fun TopBar(
         "Today - $weekday, ${today.format(formatter)}"
     }
 
-    val title = when (currentRoute) {
+    val routeTitle = when (currentRoute) {
         "route" -> today
         "busstops" -> "BusStops"
         "transport" -> "Transport"
@@ -54,10 +64,28 @@ fun TopBar(
 
     CenterAlignedTopAppBar(
         title = {
-            Text(
-                text = title,
-                fontSize = 20.sp,
-            )
+            // Show route title on first line, and current user's username + role on second line (small text)
+            val userDao: UserDao = koinInject()
+            val loggedInId by SessionManager.loggedInUserId.collectAsState(initial = null)
+            val userFlow = remember(loggedInId) { loggedInId?.let { userDao.select(it) } }
+            val user = userFlow?.collectAsState(initial = null)?.value
+
+            val userLabel = when {
+                user != null -> "${user.username} (${user.role.name})"
+                loggedInId == null -> "Guest (${Role.GUEST.name})"
+                else -> "Loading user..."
+            }
+
+            androidx.compose.foundation.layout.Column {
+                Text(
+                    text = routeTitle,
+                    fontSize = 20.sp,
+                )
+                Text(
+                    text = userLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         },
         navigationIcon = {
             if (showLeft) {

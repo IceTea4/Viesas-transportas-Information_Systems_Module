@@ -42,9 +42,10 @@ class MainActivity : ComponentActivity() {
     private val database: AppDatabase by inject()
     private val userDao: UserDao by inject()
     private val busStopDao: BusStopDao by inject()
-    // private val routeDao: RouteDao by inject()
+    private val routeDao: RouteDao by inject()
     private val tripDao: TripDao by inject()
     private val ticketDao: TicketDao by inject()
+    private val vehicleDao: VehicleDao by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -162,7 +163,20 @@ class MainActivity : ComponentActivity() {
             ))
         }
 
-        // 2. Add Bus Stops and capture their generated IDs
+        // Insert user for testing
+        val testId = userDao.insert(UserEntity(
+            name = "Adrijus",
+            surname = "Palevičius",
+            email = "Adrijus@gmail.com",
+            password = "nelengvas",
+            username = "4dr1jus",
+            city = "Kaunas",
+            address = "Kauno g. 20",
+            notifications = false,
+            isBlocked = false,
+            role = Role.ADMINISTRATOR))
+
+        // 2. Add Bus Stops
         val busStopIds = (1..20).map {
             busStopDao.insert(BusStopEntity(
                 name = "Bus Stop $it",
@@ -172,8 +186,7 @@ class MainActivity : ComponentActivity() {
             ))
         }
 
-        // 3. Add Routes and capture their generated IDs
-        /*
+        // 3. Add Routes
         val routeIds = (1..5).map {
             routeDao.insert(RouteEntity(
                 start = "Start Point $it",
@@ -182,9 +195,8 @@ class MainActivity : ComponentActivity() {
                 totalDistance = Random.nextDouble(5.0, 25.0)
             ))
         }
-        */
 
-        // 4. Add Trips and capture their generated IDs
+        // 4. Add Trips for random users
         val tripIds = (1..30).map {
             val calendar = Calendar.getInstance().apply {
                 add(Calendar.DAY_OF_YEAR, -Random.nextInt(0, 45))
@@ -202,14 +214,27 @@ class MainActivity : ComponentActivity() {
             ))
         }
 
-        // 5. Add Tickets using the real, captured IDs
+        // 5. Add Vehicles
+        tripIds.forEach { tripId ->
+            val calendar = Calendar.getInstance().apply { add(Calendar.YEAR, -Random.nextInt(1, 10)) }
+            vehicleDao.insert(VehicleEntity(
+                number = "V${tripId}",
+                year = calendar.time,
+                seats = Random.nextInt(20, 50),
+                standingSpots = Random.nextInt(10, 30),
+                type = VehicleType.entries.random(),
+                tripId = tripId.toInt(),
+                routeId = routeIds.random().toInt()
+            ))
+        }
+
+        // 6. Add Tickets for random users
         val tickets = (1..100).map {
             val calendar = Calendar.getInstance().apply {
                 add(Calendar.DAY_OF_YEAR, -Random.nextInt(0, 40))
             }
-            val activationTime = LocalTime.of(Random.nextInt(0, 24), Random.nextInt(0, 60))
             TicketEntity(
-                activationTime = activationTime,
+                activationTime = LocalTime.of(Random.nextInt(0, 24), Random.nextInt(0, 60)),
                 activationDate = calendar.time,
                 price = Random.nextDouble(1.0, 5.0),
                 expiryDate = Date(calendar.time.time + 3600000),
@@ -221,22 +246,39 @@ class MainActivity : ComponentActivity() {
         }
         tickets.forEach { ticketDao.insert(it) }
 
-        // 6. Add 10 specific tickets for testing peak hours
-        val peakHourTestTickets = (1..10).map {
+        // 7. Add specific trips for testing
+        val testTripIds = (1..7).map {
             val calendar = Calendar.getInstance().apply {
-                add(Calendar.DAY_OF_YEAR, -Random.nextInt(0, 29))
+                add(Calendar.DAY_OF_YEAR, -Random.nextInt(5, 50))
             }
-            TicketEntity(
-                activationTime = LocalTime.of(10, Random.nextInt(30, 60)),
+            tripDao.insert(TripEntity(
+                startAddress = "Home",
+                endAddress = "Workplace $it",
+                creationDate = calendar.time,
+                departureTime = LocalTime.of(8, Random.nextInt(0, 30)),
+                arrivalTime = LocalTime.of(9, Random.nextInt(0, 30)),
+                duration = Random.nextInt(20, 40),
+                distance = Random.nextDouble(5.0, 10.0),
+                transferCount = Random.nextInt(0, 2),
+                userId = testId.toInt()
+            ))
+        }
+
+        // 8. Add tickets for testing
+        testTripIds.forEach { tripId ->
+             val calendar = Calendar.getInstance().apply {
+                add(Calendar.DAY_OF_YEAR, -Random.nextInt(1, 28))
+            }
+            ticketDao.insert(TicketEntity(
+                activationTime = LocalTime.of(Random.nextInt(7, 19), Random.nextInt(0, 60)),
                 activationDate = calendar.time,
-                price = 1.5,
+                price = 2.0,
                 expiryDate = Date(calendar.time.time + 3600000),
                 status = Status.ACTIVATED,
-                tripId = tripIds.random().toInt(),
+                tripId = tripId.toInt(),
                 busStopId = busStopIds.random().toInt(),
-                userId = userIds.random().toInt()
-            )
+                userId = testId.toInt()
+            ))
         }
-        peakHourTestTickets.forEach { ticketDao.insert(it) }
     }
 }

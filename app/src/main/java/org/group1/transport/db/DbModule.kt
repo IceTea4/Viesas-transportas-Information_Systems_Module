@@ -36,4 +36,8 @@ val dbModule = module {
     single {
         get<AppDatabase>().vehicles()
     }
+
+    single {
+        SessionManager
+    }
 }

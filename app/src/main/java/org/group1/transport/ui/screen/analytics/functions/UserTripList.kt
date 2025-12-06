@@ -1,6 +1,7 @@
 package org.group1.transport.ui.screen.analytics.functions
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,48 +11,31 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import org.group1.transport.ui.compose.NavigationButtonBar
 import org.group1.transport.ui.compose.TopBar
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import kotlin.random.Random
-
-data class TripData(val routeNumber: Int, val activationDateTime: LocalDateTime)
-
-fun generateTripData(): List<TripData> {
-    val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
-    val now = LocalDateTime.now()
-    val tripList = mutableListOf<TripData>()
-
-    for (i in 0 until 50) {
-        val pastTime = now.minusMinutes((i * 230).toLong())
-
-        tripList.add(
-            TripData(
-                routeNumber = Random.nextInt(1, 36), // Random number from 1 to 35
-                activationDateTime = pastTime
-            )
-        )
-    }
-    // Sort the list by newest date first
-    return tripList.sortedByDescending { it.activationDateTime }
-}
-
+import org.koin.androidx.compose.koinViewModel
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 @Composable
-fun UserTripListScreen(navController: NavHostController) {
-    val tripData = generateTripData()
-    val dateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
-
-    val userName = "User's Adrijus trip list"
+fun UserTripListScreen(navController: NavHostController, viewModel: UserTripListViewModel = koinViewModel()) {
+    val filteredTrips by viewModel.filteredTrips.collectAsState(initial = emptyList())
+    val isUserLoggedIn by viewModel.isUserLoggedIn.collectAsState()
+    val startDate by viewModel.startDateFilter.collectAsState()
+    val endDate by viewModel.endDateFilter.collectAsState()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -59,9 +43,7 @@ fun UserTripListScreen(navController: NavHostController) {
             TopBar(
                 navController,
                 showRight = true,
-                onRightArrowClick = {
-                    navController.navigate("analytics")
-                },
+                onRightArrowClick = { navController.navigate("analytics") },
             )
         },
         bottomBar = {
@@ -72,59 +54,58 @@ fun UserTripListScreen(navController: NavHostController) {
         Column(
             modifier = Modifier
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp)
+                .padding(16.dp)
         ) {
             Text(
-                text = "User Trip List",
+                text = "My Trips",
                 style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
-            )
-
-            Text(
-                text = "User: $userName (50 Most Recent Trips)",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(bottom = 16.dp)
             )
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "Route No.",
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(0.3f)
+            // Date Filter Row
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = startDate,
+                    onValueChange = viewModel::onStartDateChanged,
+                    label = { Text("From") },
+                    placeholder = { Text("yyyy.MM.dd") },
+                    modifier = Modifier.weight(1f)
                 )
-                Text(
-                    text = "Date and Time Activated",
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(0.7f)
+                OutlinedTextField(
+                    value = endDate,
+                    onValueChange = viewModel::onEndDateChanged,
+                    label = { Text("To") },
+                    placeholder = { Text("yyyy.MM.dd") },
+                    modifier = Modifier.weight(1f)
                 )
             }
 
-            LazyColumn {
-                items(tripData) { trip ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = trip.routeNumber.toString(),
-                            modifier = Modifier.weight(0.3f)
-                        )
-                        Text(
-                            text = trip.activationDateTime.format(dateTimeFormatter),
-                            modifier = Modifier.weight(0.7f)
-                        )
-                    }
+            Spacer(modifier = Modifier.height(16.dp))
+
+            if (!isUserLoggedIn) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(text = "Please log in to see your trips.", style = MaterialTheme.typography.bodyLarge)
                 }
-                item {
-                    Spacer(modifier = Modifier.height(32.dp))
+            } else if (filteredTrips.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(text = "You have no trips in this date range.", style = MaterialTheme.typography.bodyLarge)
+                }
+            } else {
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    items(filteredTrips) { trip ->
+                        Card(modifier = Modifier.padding(vertical = 8.dp)) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+                                Text("Date: ${sdf.format(trip.creationDate)}", fontWeight = FontWeight.Bold)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text("From: ${trip.startAddress}")
+                                Text("To: ${trip.endAddress}")
+                                Text("Departure: ${trip.departureTime}")
+                                Text("Arrival: ${trip.arrivalTime}")
+                                Text("Duration: ${trip.duration} minutes")
+                            }
+                        }
+                    }
                 }
             }
         }

@@ -1,11 +1,18 @@
 package org.group1.transport.ui.screen.analytics.functions
 
 import kotlinx.coroutines.flow.first
-import org.group1.transport.db.BusStopDao
-import org.group1.transport.db.TicketDao
+import kotlinx.coroutines.flow.firstOrNull
+import org.group1.transport.db.*
 import java.util.Calendar
+import java.util.Date
 
-class AnalyticsService(private val ticketDao: TicketDao, private val busStopDao: BusStopDao) {
+class AnalyticsService(
+    private val ticketDao: TicketDao,
+    private val busStopDao: BusStopDao,
+    private val tripDao: TripDao,
+    private val vehicleDao: VehicleDao,
+    private val routeDao: RouteDao
+) {
 
     suspend fun getPeakHours(): List<PeakHoursData> {
         // 1. Get all tickets from the database
@@ -61,5 +68,95 @@ class AnalyticsService(private val ticketDao: TicketDao, private val busStopDao:
 
         // 4. Sort by descending ticket count
         return analyticsData.sortedByDescending { it.ticketCount }
+    }
+
+    suspend fun getUserTrips(userId: Int): List<TripEntity> {
+        val userTickets = ticketDao.getTicketsForUser(userId).first()
+        if (userTickets.isEmpty()) {
+            return emptyList()
+        }
+
+        val tripIds = userTickets.map { it.tripId }.distinct()
+
+        val trips = mutableListOf<TripEntity>()
+        for (tripId in tripIds) {
+            tripDao.select(tripId).firstOrNull()?.let { trips.add(it) } // Fixed: Use firstOrNull()
+        }
+
+        return trips.sortedByDescending { it.creationDate }
+    }
+
+    suspend fun getVehicleTypePopularity(): List<VehicleTypeAnalyticsData> {
+        // 1. Get all tickets from the last 30 days
+        val calendar = Calendar.getInstance()
+        calendar.add(Calendar.DAY_OF_YEAR, -30)
+        val thirtyDaysAgo = calendar.time
+        val recentTickets = ticketDao.selectAll().first().filter { it.activationDate.after(thirtyDaysAgo) }
+
+        // 2. Get all vehicles and create a lookup map from tripId to VehicleType
+        val tripIdToVehicleType = vehicleDao.selectAll().first().associate { it.tripId to it.type }
+
+        // 3. Initialize counts for all vehicle types to ensure all are present in the result
+        val ticketCounts = VehicleType.entries.associateWith { 0 }.toMutableMap()
+
+        // 4. Count tickets for each vehicle type
+        for (ticket in recentTickets) {
+            val vehicleType = tripIdToVehicleType[ticket.tripId]
+            if (vehicleType != null) {
+                ticketCounts[vehicleType] = ticketCounts.getValue(vehicleType) + 1
+            }
+        }
+
+        // 5. Map to data class and sort
+        return ticketCounts.map {
+            VehicleTypeAnalyticsData(vehicleType = it.key, ticketCount = it.value)
+        }.sortedByDescending { it.ticketCount }
+    }
+    
+    suspend fun calculateRouteEffectiveness(startDate: Date, endDate: Date): List<RouteEffectivenessData> {
+        // 1. Get all necessary data from the database
+        val allTrips = tripDao.selectAll().first()
+        val allVehicles = vehicleDao.selectAll().first()
+        val allTickets = ticketDao.selectAll().first()
+        val allRoutes = routeDao.selectAll().first()
+
+        // Create a lookup map for vehicles by tripId
+        val vehicleMap = allVehicles.associateBy { it.tripId }
+
+        // 2. Filter trips and tickets by the selected date range
+        val filteredTrips = allTrips.filter { it.creationDate in startDate..endDate }
+        val filteredTickets = allTickets.filter { it.activationDate in startDate..endDate }
+
+        // 3. De-duplicate trips and calculate total capacity per route
+        val uniqueTrips = filteredTrips.distinctBy { Triple(vehicleMap[it.id]?.routeId, it.creationDate, it.departureTime) }
+        val capacityPerRoute = allRoutes.associate { route ->
+            route.id to uniqueTrips
+                .mapNotNull { vehicleMap[it.id] }
+                .filter { it.routeId == route.id }
+                .sumOf { it.seats + it.standingSpots }
+        }.toMutableMap()
+
+        // 4. Count activated tickets per route
+        val ticketsPerRoute = allRoutes.associate { route ->
+            route.id to filteredTickets.count { ticket ->
+                val routeIdForTicket = vehicleMap[ticket.tripId]?.routeId
+                routeIdForTicket == route.id
+            }
+        }.toMutableMap()
+
+        // 5. Calculate effectiveness and create final data structure
+        return allRoutes.map {
+            val totalCapacity = capacityPerRoute.getOrDefault(it.id, 0)
+            val ticketCount = ticketsPerRoute.getOrDefault(it.id, 0)
+            val balance = if (totalCapacity > 0) (ticketCount.toDouble() / totalCapacity) * 100 else 0.0
+
+            RouteEffectivenessData(
+                routeName = it.start + " - " + it.end,
+                balanceIndicator = balance,
+                isOverloaded = balance > 90.0,
+                ticketCount = ticketCount,
+                totalCapacity = totalCapacity
+            )
+        }.sortedByDescending { it.balanceIndicator }
     }
 }

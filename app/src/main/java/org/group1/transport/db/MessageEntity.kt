@@ -13,13 +13,13 @@ import java.util.Date
         ForeignKey(
             entity = TripEntity::class,
             parentColumns = ["id"],
-            childColumns = ["fkTrip"],
+            childColumns = ["fk_trip"],
             onDelete = ForeignKey.SET_NULL
         ),
         ForeignKey(
             entity = RouteEntity::class,
             parentColumns = ["id"],
-            childColumns = ["fkRoute"],
+            childColumns = ["fk_route"],
             onDelete = ForeignKey.SET_NULL
         )
     ]

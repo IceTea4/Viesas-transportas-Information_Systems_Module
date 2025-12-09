@@ -34,12 +34,17 @@ class SettingsViewModel(
     private fun loadSettings() {
         viewModelScope.launch {
             _isLoading.value = true
-            val userId = SessionManager.loggedInUserId.first()
 
-            if (userId != null) {
-                val user = userDao.select(userId).first()
-                _notificationsEnabled.value = user.notifications
-            }
+            // TODO: Uncomment after login feature is implemented by teammate
+            // val userId = SessionManager.loggedInUserId.first()
+            // if (userId != null) {
+            //     val user = userDao.select(userId).first()
+            //     _notificationsEnabled.value = user.notifications
+            // }
+
+            // Temporary: Set default value without login check
+            _notificationsEnabled.value = true
+
             _isLoading.value = false
         }
     }
@@ -54,13 +59,15 @@ class SettingsViewModel(
     fun toggleNotifications(enabled: Boolean) {
         viewModelScope.launch {
             _isSaving.value = true
-            val userId = SessionManager.loggedInUserId.first() ?: return@launch
 
-            val user = userDao.select(userId).first()
-            val updatedUser = user.copy(notifications = enabled)
+            // TODO: Uncomment after login feature is implemented by teammate
+            // val userId = SessionManager.loggedInUserId.first() ?: return@launch
+            // val user = userDao.select(userId).first()
+            // val updatedUser = user.copy(notifications = enabled)
+            // // Save to database
+            // userDao.update(updatedUser)
 
-            // Save to database
-            userDao.update(updatedUser)
+            // Temporary: Just update local state without saving to DB
             _notificationsEnabled.value = enabled
 
             _isSaving.value = false

@@ -46,7 +46,7 @@ class GeminiApiService(private val context: Context) {
     private val apiKey = BuildConfig.GEMINI_API_KEY
 
     companion object {
-        private const val BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent"
+        private const val BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent"
     }
 
     /**
@@ -67,7 +67,7 @@ class GeminiApiService(private val context: Context) {
     suspend fun sendMessage(userMessage: String): Result<AiResponse> = withContext(Dispatchers.IO) {
         try {
             if (apiKey.isEmpty()) {
-                return@withContext Result.failure(Exception("API key not configured. Please set GEMINI_API_KEY environment variable."))
+                return@withContext Result.failure(Exception("API key not configured. Please add GEMINI_API_KEY to local.properties and REBUILD the project (Build > Rebuild Project)."))
             }
 
             val appContext = loadContextFromAssets()

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,8 +7,17 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-// Get API key from environment variable
-val geminiApiKey: String = System.getenv("GEMINI_API_KEY") ?: ""
+// Load API key: first try local.properties, then environment variable
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localProperties.load(localPropertiesFile.inputStream())
+}
+
+// Priority: local.properties > environment variable
+val geminiApiKey: String = localProperties.getProperty("GEMINI_API_KEY")
+    ?: System.getenv("GEMINI_API_KEY")
+    ?: ""
 
 android {
     namespace = "org.group1.transport"
@@ -21,7 +32,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Add Gemini API key to BuildConfig from environment variable
+        // Add Gemini API key to BuildConfig (embedded at build time)
         buildConfigField("String", "GEMINI_API_KEY", "\"${geminiApiKey}\"")
     }
 

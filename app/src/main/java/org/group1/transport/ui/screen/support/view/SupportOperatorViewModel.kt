@@ -68,18 +68,22 @@ class SupportOperatorViewModel(
             _state.value = _state.value.copy(isLoading = true)
 
             try {
-                val userId = SessionManager.loggedInUserId.first()
+                // TODO: Uncomment after login feature is implemented by teammate
+                // val userId = SessionManager.loggedInUserId.first()
+                // if (userId == null) {
+                //     _state.value = _state.value.copy(
+                //         isLoading = false,
+                //         errorMessage = "You must be logged in to send a support ticket"
+                //     )
+                //     return@launch
+                // }
+                // // Get user info for the email
+                // val user = userDao.select(userId).first()
 
-                if (userId == null) {
-                    _state.value = _state.value.copy(
-                        isLoading = false,
-                        errorMessage = "You must be logged in to send a support ticket"
-                    )
-                    return@launch
-                }
-
-                // Get user info for the email
-                val user = userDao.select(userId).first()
+                // Temporary: Use dummy user data for testing
+                val tempUserId = 1
+                val tempUserEmail = "test@example.com"
+                val tempUserName = "Test User"
 
                 // 1. Save the message to the database
                 val messageId = messageDao.insert(
@@ -94,15 +98,16 @@ class SupportOperatorViewModel(
                     )
                 )
 
-                // 2. Create a user message link
-                userMessageDao.insert(
-                    UserMessageEntity(
-                        status = "SENT",
-                        priority = false,
-                        fkUser = userId,
-                        fkMessage = messageId.toInt()
-                    )
-                )
+                // TODO: Uncomment after login feature is implemented by teammate
+                // // 2. Create a user message link
+                // userMessageDao.insert(
+                //     UserMessageEntity(
+                //         status = "SENT",
+                //         priority = false,
+                //         fkUser = userId,
+                //         fkMessage = messageId.toInt()
+                //     )
+                // )
 
                 // 3. Send a notification to the user about the sent message
                 NotificationHelper.sendTripNotification(
@@ -113,9 +118,18 @@ class SupportOperatorViewModel(
                 )
 
                 // 4. Create email intent for Gmail
+                // TODO: Uncomment after login feature is implemented by teammate
+                // val emailIntent = createEmailIntent(
+                //     userEmail = user.email,
+                //     userName = "${user.name} ${user.surname}",
+                //     title = currentState.title,
+                //     message = currentState.message
+                // )
+
+                // Temporary: Use dummy user data
                 val emailIntent = createEmailIntent(
-                    userEmail = user.email,
-                    userName = "${user.name} ${user.surname}",
+                    userEmail = tempUserEmail,
+                    userName = tempUserName,
                     title = currentState.title,
                     message = currentState.message
                 )

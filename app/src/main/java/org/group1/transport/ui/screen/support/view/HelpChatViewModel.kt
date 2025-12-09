@@ -134,7 +134,8 @@ class HelpChatViewModel(
      */
     private suspend fun saveToDatabase(userQuestion: String, aiResponse: String) {
         try {
-            val userId = SessionManager.loggedInUserId.first() ?: return
+            // TODO: Uncomment after login feature is implemented by teammate
+            // val userId = SessionManager.loggedInUserId.first() ?: return
 
             // Save the AI response as a message
             val messageId = messageDao.insert(
@@ -149,15 +150,16 @@ class HelpChatViewModel(
                 )
             )
 
-            // Link to user
-            userMessageDao.insert(
-                UserMessageEntity(
-                    status = "READ",
-                    priority = false,
-                    fkUser = userId,
-                    fkMessage = messageId.toInt()
-                )
-            )
+            // TODO: Uncomment after login feature is implemented by teammate
+            // // Link to user
+            // userMessageDao.insert(
+            //     UserMessageEntity(
+            //         status = "READ",
+            //         priority = false,
+            //         fkUser = userId,
+            //         fkMessage = messageId.toInt()
+            //     )
+            // )
         } catch (e: Exception) {
             // Silently fail - chat should still work
         }

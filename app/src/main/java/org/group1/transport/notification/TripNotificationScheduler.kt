@@ -39,14 +39,16 @@ class TripNotificationScheduler(
      */
     fun checkAndScheduleNotifications() {
         CoroutineScope(Dispatchers.IO).launch {
-            val userId = SessionManager.loggedInUserId.first() ?: return@launch
+            // TODO: Uncomment after login feature is implemented by teammate
+            // val userId = SessionManager.loggedInUserId.first() ?: return@launch
+            // // Get the user and check if notifications are enabled
+            // val user = userDao.select(userId).first()
+            // if (!user.notifications) return@launch
+            // // Get all trips for this user
+            // val trips = tripDao.getTripsForUser(userId).first()
 
-            // Get the user and check if notifications are enabled
-            val user = userDao.select(userId).first()
-            if (!user.notifications) return@launch
-
-            // Get all trips for this user
-            val trips = tripDao.getTripsForUser(userId).first()
+            // Temporary: Get all trips without login check
+            val trips = tripDao.selectAll().first()
 
             val now = LocalTime.now()
             val fiveMinutesFromNow = now.plusMinutes(NOTIFICATION_LEAD_TIME_MINUTES.toLong())
@@ -58,11 +60,47 @@ class TripNotificationScheduler(
                 if (departureTime.isAfter(now) && 
                     (departureTime.isBefore(fiveMinutesFromNow) || departureTime == fiveMinutesFromNow)) {
                     
-                    // Create and send notification
-                    sendTripNotification(userId, trip.id, trip.startAddress, trip.endAddress, departureTime)
+                    // TODO: Uncomment after login feature is implemented by teammate
+                    // // Create and send notification
+                    // sendTripNotification(userId, trip.id, trip.startAddress, trip.endAddress, departureTime)
+
+                    // Temporary: Send notification without user link
+                    sendTripNotificationWithoutUser(trip.id, trip.startAddress, trip.endAddress, departureTime)
                 }
             }
         }
+    }
+
+    // Temporary method without user link - remove after login is implemented
+    private suspend fun sendTripNotificationWithoutUser(
+        tripId: Int,
+        startAddress: String,
+        endAddress: String,
+        departureTime: LocalTime
+    ) {
+        val title = "Upcoming Trip in 5 minutes!"
+        val content = "Your bus from $startAddress to $endAddress departs at ${departureTime.hour}:${String.format("%02d", departureTime.minute)}"
+
+        // Save the notification to the database
+        messageDao.insert(
+            MessageEntity(
+                title = title,
+                content = content,
+                dateUntilEvent = Date(),
+                eventTime = departureTime,
+                messageType = MessageType.OPERATOR_MESSAGE,
+                fkTrip = tripId,
+                fkRoute = null
+            )
+        )
+
+        // Send the actual notification
+        NotificationHelper.sendTripNotification(
+            context = context,
+            notificationId = tripId,
+            title = title,
+            content = content
+        )
     }
 
     private suspend fun sendTripNotification(

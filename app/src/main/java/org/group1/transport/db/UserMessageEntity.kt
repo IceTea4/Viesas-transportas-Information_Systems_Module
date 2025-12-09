@@ -11,13 +11,13 @@ import androidx.room.PrimaryKey
         ForeignKey(
             entity = UserEntity::class,
             parentColumns = ["id"],
-            childColumns = ["fkUser"],
+            childColumns = ["fk_user"],
             onDelete = ForeignKey.CASCADE
         ),
         ForeignKey(
             entity = MessageEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["fkMessage"],
+            parentColumns = ["id_message"],
+            childColumns = ["fk_message"],
             onDelete = ForeignKey.CASCADE
         )
     ]

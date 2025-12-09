@@ -43,20 +43,26 @@ class NotificationsViewModel(
     fun loadNotifications() {
         viewModelScope.launch {
             _isLoading.value = true
-            val userId = SessionManager.loggedInUserId.first()
 
-            if (userId != null) {
-                val currentUser = userDao.select(userId).first()
-                _isAdmin.value = currentUser.role == Role.ADMINISTRATOR
+            // TODO: Uncomment after login feature is implemented by teammate
+            // val userId = SessionManager.loggedInUserId.first()
+            // if (userId != null) {
+            //     val currentUser = userDao.select(userId).first()
+            //     _isAdmin.value = currentUser.role == Role.ADMINISTRATOR
+            //
+            //     if (_isAdmin.value) {
+            //         // Admin sees all notifications from all users
+            //         loadAllNotifications()
+            //     } else {
+            //         // Regular user sees only their notifications
+            //         loadUserNotifications(userId)
+            //     }
+            // }
 
-                if (_isAdmin.value) {
-                    // Admin sees all notifications from all users
-                    loadAllNotifications()
-                } else {
-                    // Regular user sees only their notifications
-                    loadUserNotifications(userId)
-                }
-            }
+            // Temporary: Load all notifications without login check
+            _isAdmin.value = true // Temporary: treat as admin for testing
+            loadAllNotifications()
+
             _isLoading.value = false
         }
     }

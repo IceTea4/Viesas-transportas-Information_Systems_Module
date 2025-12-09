@@ -1,5 +1,6 @@
 package org.group1.transport
 
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -31,6 +32,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.group1.transport.db.*
+import org.group1.transport.notification.NotificationHelper
+import org.group1.transport.notification.TripNotificationScheduler
 import org.koin.android.ext.android.inject
 import java.time.LocalTime
 import java.util.Calendar
@@ -46,9 +49,16 @@ class MainActivity : ComponentActivity() {
     private val tripDao: TripDao by inject()
     private val ticketDao: TicketDao by inject()
     private val vehicleDao: VehicleDao by inject()
+    private val messageDao: MessageDao by inject()
+    private val userMessageDao: UserMessageDao by inject()
+
+    private var initialRoute: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Check if we're opening from a notification
+        handleNotificationIntent(intent)
 
         // --- Data Population ---
         CoroutineScope(Dispatchers.IO).launch {
@@ -56,11 +66,29 @@ class MainActivity : ComponentActivity() {
             populateDatabase()
         }
 
+        // Start the notification scheduler
+        val scheduler = TripNotificationScheduler(
+            context = this,
+            tripDao = tripDao,
+            userDao = userDao,
+            messageDao = messageDao,
+            userMessageDao = userMessageDao
+        )
+        scheduler.schedulePeriodicCheck()
+
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         enableEdgeToEdge()
         setContent {
             AppTheme {
                 val navController = rememberNavController()
+
+                // Navigate to notifications screen if opened from notification
+                androidx.compose.runtime.LaunchedEffect(initialRoute) {
+                    initialRoute?.let { route ->
+                        navController.navigate(route)
+                        initialRoute = null
+                    }
+                }
 
                 NavHost(
                     navController = navController,
@@ -304,5 +332,16 @@ class MainActivity : ComponentActivity() {
                 userId = testId.toInt()
             ))
         }
+    }
+
+    private fun handleNotificationIntent(intent: Intent?) {
+        if (intent?.action == NotificationHelper.NOTIFICATION_ACTION) {
+            initialRoute = intent.getStringExtra("navigate_to")
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleNotificationIntent(intent)
     }
 }

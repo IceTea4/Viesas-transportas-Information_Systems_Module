@@ -5,14 +5,16 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 
 @Database(
-    version = 7, // Incremented the version number
+    version = 9, // Incremented the version number
     entities = [
         BusStopEntity::class,
         RouteEntity::class,
         UserEntity::class,
         TripEntity::class,
         TicketEntity::class,
-        VehicleEntity::class
+        VehicleEntity::class,
+        MessageEntity::class,
+        UserMessageEntity::class
     ],
     exportSchema = false
 )
@@ -24,4 +26,6 @@ abstract class AppDatabase: RoomDatabase() {
     abstract fun trips(): TripDao
     abstract fun tickets(): TicketDao
     abstract fun vehicles(): VehicleDao
+    abstract fun messages(): MessageDao
+    abstract fun userMessages(): UserMessageDao
 }

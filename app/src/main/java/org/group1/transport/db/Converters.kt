@@ -24,4 +24,14 @@ class Converters {
     fun timeToNanos(time: LocalTime?): Long? {
         return time?.toNanoOfDay()
     }
+
+    @TypeConverter
+    fun fromMessageType(value: MessageType?): String? {
+        return value?.name
+    }
+
+    @TypeConverter
+    fun toMessageType(value: String?): MessageType? {
+        return value?.let { MessageType.valueOf(it) }
+    }
 }

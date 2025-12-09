@@ -38,6 +38,14 @@ val dbModule = module {
     }
 
     single {
+        get<AppDatabase>().messages()
+    }
+
+    single {
+        get<AppDatabase>().userMessages()
+    }
+
+    single {
         SessionManager
     }
 }

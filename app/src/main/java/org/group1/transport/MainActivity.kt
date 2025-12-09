@@ -253,11 +253,11 @@ class MainActivity : ComponentActivity() {
         }
 
         // 6. Add Tickets for random users
-        val tickets = (1..100).map {
+        (1..100).map {
             val calendar = Calendar.getInstance().apply {
                 add(Calendar.DAY_OF_YEAR, -Random.nextInt(0, 40))
             }
-            TicketEntity(
+            ticketDao.insert(TicketEntity(
                 activationTime = LocalTime.of(Random.nextInt(0, 24), Random.nextInt(0, 60)),
                 activationDate = calendar.time,
                 price = Random.nextDouble(1.0, 5.0),
@@ -266,9 +266,8 @@ class MainActivity : ComponentActivity() {
                 tripId = tripIds.random().toInt(),
                 busStopId = busStopIds.random().toInt(),
                 userId = userIds.random().toInt()
-            )
+            ))
         }
-        tickets.forEach { ticketDao.insert(it) }
 
         // 7. Add specific trips for testing
         val testTripIds = (1..7).map {
@@ -303,6 +302,73 @@ class MainActivity : ComponentActivity() {
                 busStopId = busStopIds.random().toInt(),
                 userId = testId.toInt()
             ))
+        }
+
+        // 9. Add 20 specific tickets for 19:30-20:00 peak hour testing
+        (1..20).map {
+            val calendar = Calendar.getInstance().apply {
+                add(Calendar.DAY_OF_YEAR, -Random.nextInt(0, 29))
+            }
+            ticketDao.insert(TicketEntity(
+                activationTime = LocalTime.of(19, Random.nextInt(30, 60)), // 19:30 - 19:59
+                activationDate = calendar.time,
+                price = 1.25,
+                expiryDate = Date(calendar.time.time + 3600000),
+                status = Status.ACTIVATED,
+                tripId = tripIds.random().toInt(),
+                busStopId = busStopIds.random().toInt(),
+                userId = userIds.random().toInt()
+            ))
+        }
+        
+        // 10. Add data for Route Effectiveness testing
+        if (routeIds.isNotEmpty() && userIds.isNotEmpty() && busStopIds.isNotEmpty()) {
+            val targetRouteId = routeIds.first()
+            val busyRides = listOf(
+                Pair(10, LocalTime.of(8, 30)),
+                Pair(15, LocalTime.of(17, 0)),
+                Pair(20, LocalTime.of(18, 0))
+            )
+
+            busyRides.forEach { (daysAgo, departureTime) ->
+                val rideDate = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -daysAgo) }.time
+                val newTripIds = (1..100).map {
+                    tripDao.insert(TripEntity(
+                        startAddress = "Overload Start",
+                        endAddress = "Overload End",
+                        creationDate = rideDate,
+                        departureTime = departureTime,
+                        arrivalTime = departureTime.plusHours(1),
+                        duration = 60,
+                        distance = 20.0,
+                        transferCount = 1,
+                        userId = userIds.random().toInt()
+                    ))
+                }
+
+                newTripIds.forEach { tripId ->
+                    vehicleDao.insert(VehicleEntity(
+                        number = "BUSY-V-${tripId}",
+                        year = Calendar.getInstance().apply{ add(Calendar.YEAR, -2)}.time,
+                        seats = 30,
+                        standingSpots = 20,
+                        type = VehicleType.BUS,
+                        tripId = tripId.toInt(),
+                        routeId = targetRouteId.toInt()
+                    ))
+
+                    ticketDao.insert(TicketEntity(
+                        activationTime = departureTime,
+                        activationDate = rideDate,
+                        price = 1.0,
+                        expiryDate = Date(rideDate.time + 3600000),
+                        status = Status.ACTIVATED,
+                        tripId = tripId.toInt(),
+                        busStopId = busStopIds.random().toInt(),
+                        userId = userIds.random().toInt()
+                    ))
+                }
+            }
         }
     }
 }

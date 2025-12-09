@@ -71,18 +71,24 @@ class AnalyticsService(
     }
 
     suspend fun getUserTrips(userId: Int): List<TripEntity> {
+        // 1. Get all tickets for the specified user from the database.
         val userTickets = ticketDao.getTicketsForUser(userId).first()
+
+        // 2. If the user has no tickets, return an empty list immediately.
         if (userTickets.isEmpty()) {
             return emptyList()
         }
 
+        // 3. Get the unique trip IDs from the tickets to avoid fetching duplicate trips.
         val tripIds = userTickets.map { it.tripId }.distinct()
 
+        // 4. Fetch the corresponding trip details for each unique trip ID.
         val trips = mutableListOf<TripEntity>()
         for (tripId in tripIds) {
-            tripDao.select(tripId).firstOrNull()?.let { trips.add(it) } // Fixed: Use firstOrNull()
+            tripDao.select(tripId).firstOrNull()?.let { trips.add(it) }
         }
 
+        // 5. Return the trips, sorted by the most recent creation date.
         return trips.sortedByDescending { it.creationDate }
     }
 

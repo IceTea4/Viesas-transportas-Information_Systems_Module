@@ -112,25 +112,14 @@ fun BusStopCreateScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
             )
 
-//            BusStopsList(
-//                busstops = state,
-//                onTap = { busstop ->
-//                    activity?.currentFocus?.let { view ->
-//                        val imm = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-//                        imm.hideSoftInputFromWindow(view.windowToken, 0)
-//                    }
-//
-//                    model.useBusStop(busstop)
-//
-//                    navController.navigate("busstopView/${busstop.id}")
-//                },
-//                onDelete = { busstop ->
-//                    busstopToDelete = busstop
-//                },
-//                listSate = listState,
-//                modifier = Modifier.fillMaxSize()
-//                    .padding(top = MaterialTheme.dimensions.paddingSmall)
-//            )
+            BusStopNearestList(
+                allStops = state.allStops,
+                nearestStops = state.nearestStops,
+                onTap = model::toggleNearest,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = MaterialTheme.dimensions.paddingSmall)
+            )
         }
     }
 

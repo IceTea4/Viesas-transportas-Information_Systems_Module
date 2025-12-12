@@ -55,6 +55,13 @@ class BusStopCreateModel(
                 stateValue = stateValue.copy(busstopWithNearest = it)
             }
             .launchIn(viewModelScope)
+
+        dao.selectAll()
+            .flowOn(Dispatchers.IO)
+            .onEach {
+                stateValue = stateValue.copy(allStops = it)
+            }
+            .launchIn(viewModelScope)
     }
 
     fun save() {
@@ -146,6 +153,19 @@ class BusStopCreateModel(
             busstopWithNearest =
                 stateValue.busstopWithNearest.copy(busStop = stateValue.busstop.copy(longitude = longitude)),
             longitudeError = false,
+        )
+    }
+
+    fun toggleNearest(busstop: BusStopEntity) {
+        val current = stateValue.nearestStops.toMutableList()
+        if (current.any { it.id == busstop.id }) {
+            current.removeAll { it.id == busstop.id }
+        } else {
+            current.add(busstop)
+        }
+        stateValue = stateValue.copy(
+            busstopWithNearest =
+                stateValue.busstopWithNearest.copy(nearestStops = current)
         )
     }
 

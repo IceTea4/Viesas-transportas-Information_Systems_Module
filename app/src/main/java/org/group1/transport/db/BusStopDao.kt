@@ -24,7 +24,12 @@ interface BusStopDao {
     suspend fun upsert(data: BusStopWithNearest): Boolean {
         val result = upsert(data.busStop)
         deleteNearest(data.busStop.id)
-        upsertAll(data.nearestStops.map { BusStopCrossRef(stopId = data.busStop.id, nearId = it.id) })
+        upsertAll(data.nearestStops.flatMap {
+            listOf(
+                BusStopCrossRef(stopId = data.busStop.id, nearId = it.id),
+                BusStopCrossRef(nearId = data.busStop.id, stopId = it.id)
+            )
+        })
         return result
     }
 
@@ -37,7 +42,7 @@ interface BusStopDao {
     @Delete
     suspend fun delete(data: BusStopEntity)
 
-    @Query("DELETE FROM busstop_crossref WHERE stopId=:id")
+    @Query("DELETE FROM busstop_crossref WHERE stopId=:id OR nearId=:id")
     suspend fun deleteNearest(id: Int)
 
     @Query("SELECT * FROM busstop WHERE id=:id")

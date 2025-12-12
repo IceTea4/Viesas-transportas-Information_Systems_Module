@@ -28,6 +28,7 @@ import org.group1.transport.R
 import org.group1.transport.ui.compose.FloatingSave
 import org.group1.transport.ui.compose.LabeledTextField
 import org.group1.transport.ui.compose.TopBar
+import org.group1.transport.ui.screen.busstops.BusStopsList
 import org.group1.transport.ui.theme.dimensions
 import org.koin.androidx.compose.navigation.koinNavViewModel
 
@@ -110,6 +111,26 @@ fun BusStopCreateScreen(
                 onDone = { true },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
             )
+
+//            BusStopsList(
+//                busstops = state,
+//                onTap = { busstop ->
+//                    activity?.currentFocus?.let { view ->
+//                        val imm = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+//                        imm.hideSoftInputFromWindow(view.windowToken, 0)
+//                    }
+//
+//                    model.useBusStop(busstop)
+//
+//                    navController.navigate("busstopView/${busstop.id}")
+//                },
+//                onDelete = { busstop ->
+//                    busstopToDelete = busstop
+//                },
+//                listSate = listState,
+//                modifier = Modifier.fillMaxSize()
+//                    .padding(top = MaterialTheme.dimensions.paddingSmall)
+//            )
         }
     }
 

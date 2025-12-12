@@ -18,6 +18,17 @@ interface BusStopDao {
     }
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun upsertAll(data: List<BusStopCrossRef>)
+
+    @Transaction
+    suspend fun upsert(data: BusStopWithNearest): Boolean {
+        val result = upsert(data.busStop)
+        deleteNearest(data.busStop.id)
+        upsertAll(data.nearestStops.map { BusStopCrossRef(stopId = data.busStop.id, nearId = it.id) })
+        return result
+    }
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(data: BusStopEntity): Long
 
     @Update(onConflict = OnConflictStrategy.IGNORE)
@@ -26,8 +37,14 @@ interface BusStopDao {
     @Delete
     suspend fun delete(data: BusStopEntity)
 
+    @Query("DELETE FROM busstop_crossref WHERE stopId=:id")
+    suspend fun deleteNearest(id: Int)
+
     @Query("SELECT * FROM busstop WHERE id=:id")
-    fun select(id: Int): Flow<BusStopEntity>
+    fun select(id: Int): Flow<BusStopWithNearest>
+
+    @Query("SELECT * FROM busstop WHERE name=:name")
+    fun select(name: String): Flow<BusStopEntity>
 
     @Query("SELECT * FROM busstop ORDER BY name ASC")
     fun selectAll(): Flow<List<BusStopEntity>>

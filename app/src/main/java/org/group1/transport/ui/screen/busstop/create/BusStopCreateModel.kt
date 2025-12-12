@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.group1.transport.db.BusStopDao
 import org.group1.transport.db.BusStopEntity
+import org.group1.transport.db.BusStopWithNearest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BusStopCreateModel(
@@ -50,7 +52,7 @@ class BusStopCreateModel(
             }
             .flowOn(Dispatchers.IO)
             .onEach {
-                stateValue = stateValue.copy(busstop = it)
+                stateValue = stateValue.copy(busstopWithNearest = it)
             }
             .launchIn(viewModelScope)
     }
@@ -62,7 +64,8 @@ class BusStopCreateModel(
             }
 
             stateValue = stateValue.copy(
-                busstop = stateValue.busstop.trim()
+                busstopWithNearest =
+                    stateValue.busstopWithNearest.copy(busStop = stateValue.busstop.trim())
             )
 
             viewModelScope.launch(Dispatchers.IO) {
@@ -100,15 +103,11 @@ class BusStopCreateModel(
             return false
         }
 
-        val busStops = withContext(Dispatchers.IO) {
-            dao.selectAll().first()
+        val existingByName = withContext(Dispatchers.IO) {
+            dao.select(name).firstOrNull()
         }
 
-        val isDuplicate = busStops.any {
-            it.id != stateValue.busstop.id && it.name.trim().equals(name, ignoreCase = true)
-        }
-
-        if (isDuplicate) {
+        if (existingByName != null) {
             stateValue = stateValue.copy(nameError = true)
             return false
         }
@@ -118,14 +117,16 @@ class BusStopCreateModel(
 
     fun setName(value: String) {
         stateValue = stateValue.copy(
-            busstop = stateValue.busstop.copy(name = value),
+            busstopWithNearest =
+                stateValue.busstopWithNearest.copy(busStop = stateValue.busstop.copy(name = value)),
             nameError = false
         )
     }
 
     fun setAddress(value: String) {
         stateValue = stateValue.copy(
-            busstop = stateValue.busstop.copy(address = value),
+            busstopWithNearest =
+                stateValue.busstopWithNearest.copy(busStop = stateValue.busstop.copy(address = value)),
             addressError = false
         )
     }
@@ -133,14 +134,18 @@ class BusStopCreateModel(
     fun setLatitude(value: String) {
         val latitude = value.toDoubleOrNull() ?: 0.0
         stateValue = stateValue.copy(
-            busstop = stateValue.busstop.copy(latitude = latitude)
+            busstopWithNearest =
+                stateValue.busstopWithNearest.copy(busStop = stateValue.busstop.copy(latitude = latitude)),
+            latitudeError = false,
         )
     }
 
     fun setLongitude(value: String) {
         val longitude = value.toDoubleOrNull() ?: 0.0
         stateValue = stateValue.copy(
-            busstop = stateValue.busstop.copy(longitude = longitude)
+            busstopWithNearest =
+                stateValue.busstopWithNearest.copy(busStop = stateValue.busstop.copy(longitude = longitude)),
+            longitudeError = false,
         )
     }
 
@@ -156,10 +161,13 @@ private fun BusStopEntity.trim() = copy(
     address = address.trim()
 )
 
-private fun newBusStop() = BusStopEntity(
-    id = 0,
-    name = "",
-    address = "",
-    latitude = 0.0,
-    longitude = 0.0
+private fun newBusStop() = BusStopWithNearest(
+    busStop = BusStopEntity(
+        id = 0,
+        name = "",
+        address = "",
+        latitude = 0.0,
+        longitude = 0.0
+    ),
+    nearestStops = emptyList()
 )

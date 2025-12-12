@@ -1,30 +1,42 @@
 package org.group1.transport.ui.screen.transport
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun CheckRoute(navController: NavHostController) {
+fun CheckRoute(
+    navController: NavController,
+    routeId: Int,
+    viewModel: CheckRouteViewModel = koinViewModel()
+) {
+    val routeBusStops by viewModel.routeBusStops.collectAsState()
+
+    LaunchedEffect(routeId) {
+        viewModel.loadRoute(routeId)
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(32.dp),
-        verticalArrangement = Arrangement.Center
+            .padding(16.dp)
     ) {
-        Text(text = "stotele a", style = MaterialTheme.typography.headlineMedium)
-        Text(text = "stotele b", style = MaterialTheme.typography.headlineMedium)
-        Text(text = "stotele c", style = MaterialTheme.typography.headlineMedium)
+        LazyColumn {
+            items(routeBusStops) { routeBusStop ->
+                Text("Stop ${routeBusStop.routeStopNumber}: Bus Stop ID ${routeBusStop.busStopId}")
+            }
+        }
     }
 }

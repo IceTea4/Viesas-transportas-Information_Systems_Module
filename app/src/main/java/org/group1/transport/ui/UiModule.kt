@@ -14,6 +14,10 @@ import org.group1.transport.ui.screen.support.view.HelpChatViewModel
 import org.group1.transport.ui.screen.support.view.NotificationsViewModel
 import org.group1.transport.ui.screen.support.view.SettingsViewModel
 import org.group1.transport.ui.screen.support.view.SupportOperatorViewModel
+import org.group1.transport.ui.screen.transport.CheckRouteViewModel
+import org.group1.transport.ui.screen.transport.EditRouteViewModel
+import org.group1.transport.ui.screen.transport.NewRouteViewModel
+import org.group1.transport.ui.screen.transport.TransportViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.dsl.module
@@ -60,5 +64,17 @@ val uiModule = module {
     }
     viewModel {
         HelpChatViewModel(get(), get(), get())
+    }
+    viewModel {
+        NewRouteViewModel(get(), get(), get(), get())
+    }
+    viewModel {
+        TransportViewModel(get(), get())
+    }
+    viewModel {
+        CheckRouteViewModel(get())
+    }
+    viewModel {
+        EditRouteViewModel(get(), get())
     }
 }

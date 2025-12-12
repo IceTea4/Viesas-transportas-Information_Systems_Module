@@ -1,23 +1,31 @@
-package org.group1.transport.ui.settings
+package org.group1.transport.ui.screen.transport
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import org.group1.transport.ui.compose.NavigationButtonBar
 import org.group1.transport.ui.compose.TopBar
 import org.group1.transport.ui.screen.support.view.SupportIconsRow
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun TransportScreen(navController: NavHostController) {
+fun TransportScreen(
+    navController: NavHostController,
+    viewModel: TransportViewModel = koinViewModel()
+) {
+    val vehiclesWithRoutes by viewModel.vehiclesWithRoutes.collectAsState()
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
@@ -39,35 +47,37 @@ fun TransportScreen(navController: NavHostController) {
         bottomBar = {
             NavigationButtonBar(navController)
         },
+        floatingActionButton = {
+            FloatingActionButton(onClick = { navController.navigate("giveRoute") }) {
+                Icon(Icons.Default.Add, contentDescription = "Create New Route")
+            }
+        }
     ) { innerPadding ->
-        Column(modifier = Modifier.padding(innerPadding)) {
-            Text("transport")
-        }
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxSize(),
-        verticalArrangement = Arrangement.Center
-    ) {
-        Button(
-            onClick = {
-                // Guest access does not require credentials
-                navController.navigate("bus")
-            },
-            modifier = Modifier.fillMaxWidth()
+        LazyColumn(
+            modifier = Modifier
+                .padding(innerPadding)
+                .padding(16.dp)
+                .fillMaxSize()
         ) {
-            Text("aftobus 67")
+            items(vehiclesWithRoutes) { vehicle ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Button(
+                        onClick = { navController.navigate("check_route/${vehicle.routeId}") },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(vehicle.number)
+                    }
+                    IconButton(onClick = { navController.navigate("edit_route/${vehicle.routeId}") }) {
+                        Icon(Icons.Default.Edit, contentDescription = "Edit Route")
+                    }
+                }
+            }
         }
     }
-//    Scaffold(modifier = Modifier.fillMaxSize(),
-//        topBar = {
-//            TopBar(navController)
-//        },
-//        bottomBar = {
-//            NavigationButtonBar(navController)
-//        },
-//    ) { innerPadding ->
-//        Text("Transport",
-//            modifier = Modifier.padding(innerPadding))
-//    }
 }

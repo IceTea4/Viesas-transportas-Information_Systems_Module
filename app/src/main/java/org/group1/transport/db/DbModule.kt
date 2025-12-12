@@ -46,6 +46,10 @@ val dbModule = module {
     }
 
     single {
+        get<AppDatabase>().routebusstops()
+    }
+
+    single {
         SessionManager
     }
 }

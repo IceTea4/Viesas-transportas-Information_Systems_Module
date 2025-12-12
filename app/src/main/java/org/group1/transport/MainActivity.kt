@@ -6,9 +6,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import org.group1.transport.ui.screen.route.RouteScreen
 import org.group1.transport.ui.screen.route.RouteFinder
 import org.group1.transport.ui.screen.analytics.AnalyticsScreen
@@ -26,7 +28,7 @@ import org.group1.transport.ui.screen.transport.CheckRoute
 import org.group1.transport.ui.screen.transport.LaikinasAutobusas // laikinas
 import org.group1.transport.ui.screen.transport.NewRoute
 import org.group1.transport.ui.screen.transport.EditRoute
-import org.group1.transport.ui.settings.TransportScreen
+import org.group1.transport.ui.screen.transport.TransportScreen
 import org.group1.transport.ui.theme.AppTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -158,12 +160,23 @@ class MainActivity : ComponentActivity() {
                         NewRoute(navController)
                     }
                     // laikinas gal
-                    composable(route = "editRoute"){
-                        EditRoute(navController)
+                    composable(
+                        route = "check_route/{routeId}",
+                        arguments = listOf(navArgument("routeId") { type =
+                            NavType.IntType })
+                    ) { backStackEntry ->
+                        val routeId = backStackEntry.arguments?.getInt("routeId")
+                        requireNotNull(routeId) { "routeId parameter was not found" }
+                        CheckRoute(navController = navController, routeId = routeId)
                     }
                     // laikinas gal
-                    composable(route = "checkRoute"){
-                        CheckRoute(navController)
+                    composable(
+                        route = "edit_route/{routeId}",
+                        arguments = listOf(navArgument("routeId") { type = NavType.IntType })
+                    ) { backStackEntry ->
+                        val routeId = backStackEntry.arguments?.getInt("routeId")
+                        requireNotNull(routeId) { "routeId parameter was not found" }
+                        EditRoute(navController = navController, routeId = routeId)
                     }
                     // laikinas gal
                     composable(route = "findFastest"){
@@ -239,7 +252,7 @@ class MainActivity : ComponentActivity() {
         }
 
         // 3. Add Routes
-        val routeIds = (1..5).map {
+        val routeIds = (1..2).map {
             routeDao.insert(RouteEntity(
                 start = "Start Point $it",
                 end = "End Point $it",
@@ -249,7 +262,7 @@ class MainActivity : ComponentActivity() {
         }
 
         // 4. Add Trips for random users
-        val tripIds = (1..30).map {
+        val tripIds = (1..2).map {
             val calendar = Calendar.getInstance().apply {
                 add(Calendar.DAY_OF_YEAR, -Random.nextInt(0, 45))
             }

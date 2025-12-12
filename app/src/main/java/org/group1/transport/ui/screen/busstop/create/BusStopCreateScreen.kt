@@ -94,7 +94,7 @@ fun BusStopCreateScreen(
                 modifier = Modifier.fillMaxWidth().padding(top = MaterialTheme.dimensions.paddingSmall),
                 value = if (state.busstop.latitude == 0.0) "" else state.busstop.latitude.toString(),
                 isSingleLine = true,
-                isError = false,
+                isError = state.latitudeError,
                 onValueChange = model::setLatitude,
                 onDone = { true },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
@@ -105,7 +105,7 @@ fun BusStopCreateScreen(
                 modifier = Modifier.fillMaxWidth().padding(top = MaterialTheme.dimensions.paddingSmall),
                 value = if (state.busstop.longitude == 0.0) "" else state.busstop.longitude.toString(),
                 isSingleLine = true,
-                isError = false,
+                isError = state.longitudeError,
                 onValueChange = model::setLongitude,
                 onDone = { true },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)

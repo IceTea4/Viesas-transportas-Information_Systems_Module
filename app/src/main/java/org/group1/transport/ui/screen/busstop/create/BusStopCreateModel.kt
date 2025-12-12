@@ -80,6 +80,8 @@ class BusStopCreateModel(
     private suspend fun validate(): Boolean {
         val name = stateValue.busstop.name.trim()
         val address = stateValue.busstop.address.trim()
+        val latitude = stateValue.busstop.latitude
+        val longitude = stateValue.busstop.longitude
 
         if (name.isBlank()) {
             stateValue = stateValue.copy(nameError = true)
@@ -87,6 +89,14 @@ class BusStopCreateModel(
         }
         if (address.isBlank()) {
             stateValue = stateValue.copy(addressError = true)
+            return false
+        }
+        if (latitude == 0.0) {
+            stateValue = stateValue.copy(latitudeError = true)
+            return false
+        }
+        if (longitude == 0.0) {
+            stateValue = stateValue.copy(longitudeError = true)
             return false
         }
 

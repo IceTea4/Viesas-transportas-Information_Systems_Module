@@ -8,13 +8,32 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
+import org.group1.transport.lang.otherwise
+import org.group1.transport.lang.then
 
 @Dao
 interface BusStopDao {
 
     @Transaction
-    suspend fun upsert(data: BusStopEntity): Boolean {
-        return update(data) > 0 || insert(data) > 0
+    suspend fun upsert(data: BusStopEntity): Int {
+        return if (update(data) > 0) data.id else insert(data).toInt()
+    }
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun upsertAll(data: List<BusStopCrossRef>)
+
+    @Transaction
+    suspend fun upsert(data: BusStopWithNearest): Boolean {
+        val id = upsert(data.busStop)
+        if (id <= 0) return false
+        deleteNearest(id)
+        upsertAll(data.nearestStops.flatMap {
+            listOf(
+                BusStopCrossRef(stopId = id, nearId = it.id),
+                BusStopCrossRef(nearId = id, stopId = it.id)
+            )
+        })
+        return true
     }
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -26,8 +45,14 @@ interface BusStopDao {
     @Delete
     suspend fun delete(data: BusStopEntity)
 
+    @Query("DELETE FROM busstop_crossref WHERE stopId=:id OR nearId=:id")
+    suspend fun deleteNearest(id: Int)
+
     @Query("SELECT * FROM busstop WHERE id=:id")
-    fun select(id: Int): Flow<BusStopEntity>
+    fun select(id: Int): Flow<BusStopWithNearest>
+
+    @Query("SELECT * FROM busstop WHERE name=:name")
+    fun select(name: String): Flow<BusStopEntity>
 
     @Query("SELECT * FROM busstop ORDER BY name ASC")
     fun selectAll(): Flow<List<BusStopEntity>>

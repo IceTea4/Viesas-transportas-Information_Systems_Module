@@ -14,7 +14,8 @@ import androidx.room.TypeConverters
         TicketEntity::class,
         VehicleEntity::class,
         MessageEntity::class,
-        UserMessageEntity::class
+        UserMessageEntity::class,
+        BusStopCrossRef::class
     ],
     exportSchema = false
 )

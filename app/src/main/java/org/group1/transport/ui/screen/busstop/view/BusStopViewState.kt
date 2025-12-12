@@ -1,7 +1,12 @@
 package org.group1.transport.ui.screen.busstop.view
 
-import org.group1.transport.db.BusStopEntity
+import org.group1.transport.db.BusStopWithNearest
 
 data class BusStopViewState(
-    val busstop: BusStopEntity,
-)
+    val busStopWithNearest: BusStopWithNearest,
+) {
+    val nearestStops
+        get() = busStopWithNearest.nearestStops
+    val busstop
+        get() = busStopWithNearest.busStop
+}

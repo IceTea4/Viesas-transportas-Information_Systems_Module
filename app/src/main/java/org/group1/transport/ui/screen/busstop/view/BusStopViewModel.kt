@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import org.group1.transport.db.BusStopDao
 import org.group1.transport.db.BusStopEntity
+import org.group1.transport.db.BusStopWithNearest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BusStopViewModel(
@@ -38,16 +39,19 @@ class BusStopViewModel(
             }
             .flowOn(Dispatchers.IO)
             .onEach {
-                stateValue = stateValue.copy(busstop = it)
+                stateValue = stateValue.copy(busStopWithNearest = it)
             }
             .launchIn(viewModelScope)
     }
 }
 
-private fun newBusStop() = BusStopEntity(
-    id = 0,
-    name = "",
-    address = "",
-    latitude = 0.0,
-    longitude = 0.0
+private fun newBusStop() = BusStopWithNearest(
+    busStop = BusStopEntity(
+        id = 0,
+        name = "",
+        address = "",
+        latitude = 0.0,
+        longitude = 0.0
+    ),
+    nearestStops = emptyList()
 )

@@ -28,6 +28,7 @@ import org.group1.transport.R
 import org.group1.transport.ui.compose.FloatingSave
 import org.group1.transport.ui.compose.LabeledTextField
 import org.group1.transport.ui.compose.TopBar
+import org.group1.transport.ui.screen.busstops.BusStopsList
 import org.group1.transport.ui.theme.dimensions
 import org.koin.androidx.compose.navigation.koinNavViewModel
 
@@ -94,7 +95,7 @@ fun BusStopCreateScreen(
                 modifier = Modifier.fillMaxWidth().padding(top = MaterialTheme.dimensions.paddingSmall),
                 value = if (state.busstop.latitude == 0.0) "" else state.busstop.latitude.toString(),
                 isSingleLine = true,
-                isError = false,
+                isError = state.latitudeError,
                 onValueChange = model::setLatitude,
                 onDone = { true },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
@@ -105,10 +106,19 @@ fun BusStopCreateScreen(
                 modifier = Modifier.fillMaxWidth().padding(top = MaterialTheme.dimensions.paddingSmall),
                 value = if (state.busstop.longitude == 0.0) "" else state.busstop.longitude.toString(),
                 isSingleLine = true,
-                isError = false,
+                isError = state.longitudeError,
                 onValueChange = model::setLongitude,
                 onDone = { true },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+            )
+
+            BusStopNearestList(
+                allStops = state.allStops,
+                nearestStops = state.nearestStops,
+                onTap = model::toggleNearest,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = MaterialTheme.dimensions.paddingSmall)
             )
         }
     }

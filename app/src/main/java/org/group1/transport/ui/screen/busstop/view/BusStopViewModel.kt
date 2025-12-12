@@ -23,7 +23,7 @@ class BusStopViewModel(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val stateFlow = MutableStateFlow(BusStopViewState(newBusStop().busStop))
+    private val stateFlow = MutableStateFlow(BusStopViewState(newBusStop()))
     val state = stateFlow.asStateFlow()
 
     private var stateValue: BusStopViewState
@@ -39,7 +39,7 @@ class BusStopViewModel(
             }
             .flowOn(Dispatchers.IO)
             .onEach {
-                stateValue = stateValue.copy(busstop = it.busStop)
+                stateValue = stateValue.copy(busStopWithNearest = it)
             }
             .launchIn(viewModelScope)
     }

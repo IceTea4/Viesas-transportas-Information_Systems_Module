@@ -8,13 +8,15 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
+import org.group1.transport.lang.otherwise
+import org.group1.transport.lang.then
 
 @Dao
 interface BusStopDao {
 
     @Transaction
-    suspend fun upsert(data: BusStopEntity): Boolean {
-        return update(data) > 0 || insert(data) > 0
+    suspend fun upsert(data: BusStopEntity): Int {
+        return if (update(data) > 0) data.id else insert(data).toInt()
     }
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -22,15 +24,16 @@ interface BusStopDao {
 
     @Transaction
     suspend fun upsert(data: BusStopWithNearest): Boolean {
-        val result = upsert(data.busStop)
-        deleteNearest(data.busStop.id)
+        val id = upsert(data.busStop)
+        if (id <= 0) return false
+        deleteNearest(id)
         upsertAll(data.nearestStops.flatMap {
             listOf(
-                BusStopCrossRef(stopId = data.busStop.id, nearId = it.id),
-                BusStopCrossRef(nearId = data.busStop.id, stopId = it.id)
+                BusStopCrossRef(stopId = id, nearId = it.id),
+                BusStopCrossRef(nearId = id, stopId = it.id)
             )
         })
-        return result
+        return true
     }
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)

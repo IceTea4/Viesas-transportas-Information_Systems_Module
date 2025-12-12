@@ -23,7 +23,7 @@ val uiModule = module {
     single { GeminiApiService(androidContext()) }
 
     viewModel {
-        BusStopCreateModel(get(), get())
+        BusStopCreateModel(get())
     }
     viewModel {
         BusStopsModel(get())

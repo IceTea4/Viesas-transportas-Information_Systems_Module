@@ -27,7 +27,6 @@ import org.group1.transport.db.BusStopWithNearest
 @OptIn(ExperimentalCoroutinesApi::class)
 class BusStopCreateModel(
     val dao: BusStopDao,
-    savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     private val actionsFlow = MutableSharedFlow<BusStopCreateAction>(
@@ -42,14 +41,7 @@ class BusStopCreateModel(
         set(value) = stateFlow.update { value }
 
     init {
-        savedStateHandle.getStateFlow("busstopId", -1)
-            .flatMapLatest { busStopId ->
-                if (busStopId != -1) {
-                    dao.select(busStopId)
-                } else {
-                    flowOf(newBusStop())
-                }
-            }
+            flowOf(newBusStop())
             .flowOn(Dispatchers.IO)
             .onEach {
                 stateValue = stateValue.copy(busstopWithNearest = it)
@@ -76,7 +68,7 @@ class BusStopCreateModel(
             )
 
             viewModelScope.launch(Dispatchers.IO) {
-                if (dao.upsert(stateValue.busstop)) {
+                if (dao.upsert(stateValue.busstopWithNearest)) {
                     BusStopCreateAction.Back.send()
                 } else {
                     stateValue = stateValue.copy(

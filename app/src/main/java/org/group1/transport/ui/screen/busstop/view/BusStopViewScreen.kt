@@ -41,6 +41,11 @@ fun BusStopViewScreen(
                 latitude = state.busstop.latitude,
                 longitude = state.busstop.longitude
             )
+
+            BusStopViewNearestList(
+                nearestStops = state.nearestStops,
+                modifier = Modifier.fillMaxSize()
+            )
         }
     }
 }

@@ -348,7 +348,7 @@ class MainActivity : ComponentActivity() {
                 userId = userIds.random().toInt()
             ))
         }
-        
+
         // 10. Add data for Route Effectiveness testing
         if (routeIds.isNotEmpty() && userIds.isNotEmpty() && busStopIds.isNotEmpty()) {
             val targetRouteId = routeIds.first()

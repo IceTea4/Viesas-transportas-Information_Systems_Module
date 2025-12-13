@@ -15,7 +15,7 @@ object SessionManager {
         _loggedInUserId.value = userId
     }
 
-    /*fun logout() {
+    fun logout() {
         _loggedInUserId.value = null
-    }*/
+    }
 }

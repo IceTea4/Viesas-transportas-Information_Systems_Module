@@ -34,6 +34,12 @@ fun TopBar(
     onLeftArrowClick: () -> Unit = {},
     onRightArrowClick: () -> Unit = {}
 ) {
+    val userDao: UserDao = koinInject()
+    val loggedInId by SessionManager.loggedInUserId.collectAsState(initial = null)
+    val loggedInUserFlow = remember(loggedInId) { loggedInId?.let { userDao.select(it) } }
+    val loggedInUser = loggedInUserFlow?.collectAsState(initial = null)?.value
+    val isAdmin = loggedInUser?.role == Role.ADMINISTRATOR
+
     val navBackStackEntry = navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry.value?.destination?.route
 
@@ -64,46 +70,27 @@ fun TopBar(
 
     CenterAlignedTopAppBar(
         title = {
-            // Show route title on first line, and current user's username + role on second line (small text)
-            val userDao: UserDao = koinInject()
-            val loggedInId by SessionManager.loggedInUserId.collectAsState(initial = null)
-            val userFlow = remember(loggedInId) { loggedInId?.let { userDao.select(it) } }
-            val user = userFlow?.collectAsState(initial = null)?.value
-
             val userLabel = when {
-                user != null -> "${user.username} (${user.role.name})"
+                loggedInUser != null -> "${loggedInUser.username} (${loggedInUser.role.name})"
                 loggedInId == null -> "Guest (${Role.GUEST.name})"
                 else -> "Loading user..."
             }
-
             androidx.compose.foundation.layout.Column {
-                Text(
-                    text = routeTitle,
-                    fontSize = 20.sp,
-                )
-                Text(
-                    text = userLabel,
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                Text(text = routeTitle, fontSize = 20.sp)
+                Text(text = userLabel, style = MaterialTheme.typography.bodySmall)
             }
         },
         navigationIcon = {
             if (showLeft) {
                 IconButton(onClick = onLeftArrowClick) {
-                    Icon(
-                        Icons.Filled.AccountCircle,
-                        contentDescription = "Left Arrow"
-                    )
+                    Icon(Icons.Filled.AccountCircle, contentDescription = "Back")
                 }
             }
         },
         actions = {
-            if (showRight) {
+            if (showRight && isAdmin) {
                 IconButton(onClick = onRightArrowClick) {
-                    Icon(
-                        Icons.Filled.Star,
-                        contentDescription = "Right Arrow"
-                    )
+                    Icon(Icons.Filled.Star, contentDescription = "Users")
                 }
             }
         },

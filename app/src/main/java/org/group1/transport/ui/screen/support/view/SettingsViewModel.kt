@@ -27,66 +27,46 @@ class SettingsViewModel(
     private val _showConfirmation = MutableStateFlow<String?>(null)
     val showConfirmation: StateFlow<String?> = _showConfirmation.asStateFlow()
 
-    init {
-        loadSettings()
-    }
+    init { loadSettings() }
 
     private fun loadSettings() {
         viewModelScope.launch {
             _isLoading.value = true
-
-            // TODO: Uncomment after login feature is implemented by teammate
-            // val userId = SessionManager.loggedInUserId.first()
-            // if (userId != null) {
-            //     val user = userDao.select(userId).first()
-            //     _notificationsEnabled.value = user.notifications
-            // }
-
-            // Temporary: Set default value without login check
-            _notificationsEnabled.value = true
-
+            val userId = SessionManager.loggedInUserId.first()
+            if (userId != null) {
+                val user = userDao.select(userId).first()
+                _notificationsEnabled.value = user.notifications
+            } else {
+                _notificationsEnabled.value = false
+            }
             _isLoading.value = false
         }
     }
 
-    /**
-     * Toggle notifications on/off
-     * Based on the sequence diagram:
-     * - User selects to enable/disable notifications
-     * - System saves the choice to database
-     * - System shows confirmation message "Choice saved"
-     */
     fun toggleNotifications(enabled: Boolean) {
         viewModelScope.launch {
             _isSaving.value = true
-
-            // TODO: Uncomment after login feature is implemented by teammate
-            // val userId = SessionManager.loggedInUserId.first() ?: return@launch
-            // val user = userDao.select(userId).first()
-            // val updatedUser = user.copy(notifications = enabled)
-            // // Save to database
-            // userDao.update(updatedUser)
-
-            // Temporary: Just update local state without saving to DB
-            _notificationsEnabled.value = enabled
-
-            _isSaving.value = false
-
-            // Show confirmation message
-            _showConfirmation.value = if (enabled) {
-                "Notifications enabled - Choice saved"
+            val userId = SessionManager.loggedInUserId.first()
+            if (userId != null) {
+                val user = userDao.select(userId).first()
+                val updated = user.copy(notifications = enabled)
+                userDao.update(updated)
+                _notificationsEnabled.value = enabled
+                _showConfirmation.value = if (enabled) "Notifications enabled - Choice saved" else "Notifications disabled - Choice saved"
             } else {
-                "Notifications disabled - Choice saved"
+                _showConfirmation.value = "Not logged in."
             }
-
-            // Auto-hide confirmation after 3 seconds
+            _isSaving.value = false
             delay(3000)
             _showConfirmation.value = null
         }
     }
 
-    fun dismissConfirmation() {
-        _showConfirmation.value = null
+    fun logout() {
+        viewModelScope.launch {
+            SessionManager.logout()
+        }
     }
-}
 
+    fun dismissConfirmation() { _showConfirmation.value = null }
+}

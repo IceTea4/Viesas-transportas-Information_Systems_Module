@@ -6,6 +6,7 @@ import org.group1.transport.ui.screen.analytics.functions.PeakHoursViewModel
 import org.group1.transport.ui.screen.analytics.functions.RouteEffectivenessBalanceViewModel
 import org.group1.transport.ui.screen.analytics.functions.UserTripListViewModel
 import org.group1.transport.ui.screen.analytics.functions.VehicleTypeAnalyticsViewModel
+import org.group1.transport.ui.screen.users.UserAdminViewModel
 import org.group1.transport.ui.screen.busstop.create.BusStopCreateModel
 import org.group1.transport.ui.screen.busstop.view.BusStopViewModel
 import org.group1.transport.ui.screen.busstops.BusStopsModel
@@ -80,5 +81,8 @@ val uiModule = module {
     }
     viewModel {
         RouteFinderViewModel(get(), get(), get(), get())
+    }
+    viewModel {
+        UserAdminViewModel(get())
     }
 }

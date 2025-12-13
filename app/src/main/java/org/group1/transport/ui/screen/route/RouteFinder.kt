@@ -69,7 +69,7 @@ fun RouteFinder(
                     onClick = { expanded1 = !expanded1 },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(selectedStop1?.name ?: "Choose the first stop")
+                    Text(selectedStop1?.name ?: "Pasirinkite stotelę")
                 }
 
                 DropdownMenu(
@@ -100,7 +100,7 @@ fun RouteFinder(
                     onClick = { expanded2 = !expanded2 },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(selectedStop2?.name ?: "Choose the last stop")
+                    Text(selectedStop2?.name ?: "Pasirinkite stotelę")
                 }
 
                 DropdownMenu(
@@ -126,23 +126,35 @@ fun RouteFinder(
             Spacer(modifier = Modifier.height(24.dp))
 
             when (val result = routeResult) {
-                is RouteSearchResult.Found -> {
+                is RouteSearchResult.Direct -> {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            result.journey.legs.forEachIndexed { index, leg ->
-                                Text("${index + 1}. Travel with ${leg.vehicle.type} ${leg.vehicle.number} from ${leg.startStop.name} to ${leg.endStop.name}")
-                            }
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text("Total distance: ${String.format("%.2f", result.journey.totalDistance)} km")
-                            val minutes = TimeUnit.MILLISECONDS.toMinutes(result.journey.totalTime)
-                            val seconds = TimeUnit.MILLISECONDS.toSeconds(result.journey.totalTime) % 60
-                            Text("Total travel time: $minutes min $seconds s")
+                            Text("Tiesioginis maršrutas:")
+                            Text("Transporto priemonės tipas: ${result.info.vehicle.type}")
+                            Text("Transporto priemonės numeris: ${result.info.vehicle.number}")
+                            Text("Atstumas: ${String.format("%.2f", result.info.totalDistance)} km")
+                            val minutes = TimeUnit.MILLISECONDS.toMinutes(result.info.totalTime)
+                            val seconds = TimeUnit.MILLISECONDS.toSeconds(result.info.totalTime) % 60
+                            Text("Kelionės laikas: $minutes min $seconds s")
+                        }
+                    }
+                }
+                is RouteSearchResult.Transfer -> {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text("Maršrutas su persėdimu:")
+                            Text("1. Važiuokite su ${result.info.vehicle1.type} ${result.info.vehicle1.number} iki stotelės ${result.info.transferStop.name}")
+                            Text("2. Persėskite į ${result.info.vehicle2.type} ${result.info.vehicle2.number}")
+                            Text("Visas atstumas: ${String.format("%.2f", result.info.totalDistance)} km")
+                            val minutes = TimeUnit.MILLISECONDS.toMinutes(result.info.totalTime)
+                            val seconds = TimeUnit.MILLISECONDS.toSeconds(result.info.totalTime) % 60
+                            Text("Visas kelionės laikas: $minutes min $seconds s")
                         }
                     }
                 }
                 is RouteSearchResult.NotFound -> {
                     if (selectedStop1 != null && selectedStop2 != null) {
-                        Text("No route found between the selected stops.")
+                        Text("Tiesioginio maršruto arba maršruto su vienu persėdimu nerasta.")
                     }
                 }
                 null -> {}
@@ -163,7 +175,7 @@ fun RouteFinder(
                     .fillMaxWidth(),
                 enabled = selectedStop1 != null && selectedStop2 != null
             ) {
-                Text("Find route")
+                Text("Rasti maršrutą")
             }
         }
     }

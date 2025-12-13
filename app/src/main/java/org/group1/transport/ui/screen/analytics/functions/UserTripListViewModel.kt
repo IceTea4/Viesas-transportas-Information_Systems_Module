@@ -9,8 +9,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.group1.transport.db.SessionManager
 import org.group1.transport.db.TripEntity
-import java.text.SimpleDateFormat
-import java.util.Locale
+import java.util.Date
 
 class UserTripListViewModel(private val analyticsService: AnalyticsService) : ViewModel() {
 
@@ -18,10 +17,10 @@ class UserTripListViewModel(private val analyticsService: AnalyticsService) : Vi
     private val _isUserLoggedIn = MutableStateFlow(false)
     val isUserLoggedIn = _isUserLoggedIn.asStateFlow()
 
-    private val _startDateFilter = MutableStateFlow("")
+    private val _startDateFilter = MutableStateFlow<Date?>(null)
     val startDateFilter = _startDateFilter.asStateFlow()
 
-    private val _endDateFilter = MutableStateFlow("")
+    private val _endDateFilter = MutableStateFlow<Date?>(null)
     val endDateFilter = _endDateFilter.asStateFlow()
 
     val filteredTrips = _trips.combine(_startDateFilter) { trips, startDate ->
@@ -41,19 +40,15 @@ class UserTripListViewModel(private val analyticsService: AnalyticsService) : Vi
         }
     }
 
-    fun onStartDateChanged(date: String) {
+    fun onStartDateSelected(date: Date) {
         _startDateFilter.value = date
     }
 
-    fun onEndDateChanged(date: String) {
+    fun onEndDateSelected(date: Date) {
         _endDateFilter.value = date
     }
 
-    private fun filterTrips(trips: List<TripEntity>, startDateStr: String, endDateStr: String): List<TripEntity> {
-        val sdf = SimpleDateFormat("yyyy.MM.dd", Locale.getDefault())
-        val startDate = try { sdf.parse(startDateStr) } catch (e: Exception) { null }
-        val endDate = try { sdf.parse(endDateStr) } catch (e: Exception) { null }
-
+    private fun filterTrips(trips: List<TripEntity>, startDate: Date?, endDate: Date?): List<TripEntity> {
         return trips.filter { trip ->
             val tripDate = trip.creationDate
             val afterStart = startDate == null || tripDate.after(startDate) || tripDate == startDate

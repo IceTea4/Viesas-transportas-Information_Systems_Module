@@ -146,6 +146,7 @@ private fun RegisterFormSection(
 ) {
     // Required fields (validation enforces only these)
     OutlinedTextField(
+        enabled = !state.isSendingCode,
         value = state.username,
         onValueChange = { onFieldChange(RegisterField.Username, it) },
         label = { Text("Username (required)") },
@@ -154,6 +155,7 @@ private fun RegisterFormSection(
     Spacer(modifier = Modifier.height(12.dp))
 
     OutlinedTextField(
+        enabled = !state.isSendingCode,
         value = state.email,
         onValueChange = { onFieldChange(RegisterField.Email, it) },
         label = { Text("Email (Gmail, required)") },
@@ -162,6 +164,7 @@ private fun RegisterFormSection(
     Spacer(modifier = Modifier.height(12.dp))
 
     OutlinedTextField(
+        enabled = !state.isSendingCode,
         value = state.password,
         onValueChange = { onFieldChange(RegisterField.Password, it) },
         label = { Text("Password (required)") },
@@ -172,6 +175,7 @@ private fun RegisterFormSection(
 
     // Optional fields (won’t block registration if empty)
     OutlinedTextField(
+        enabled = !state.isSendingCode,
         value = state.name,
         onValueChange = { onFieldChange(RegisterField.Name, it) },
         label = { Text("Name (optional)") },
@@ -180,6 +184,7 @@ private fun RegisterFormSection(
     Spacer(modifier = Modifier.height(12.dp))
 
     OutlinedTextField(
+        enabled = !state.isSendingCode,
         value = state.surname,
         onValueChange = { onFieldChange(RegisterField.Surname, it) },
         label = { Text("Surname (optional)") },
@@ -188,6 +193,7 @@ private fun RegisterFormSection(
     Spacer(modifier = Modifier.height(12.dp))
 
     OutlinedTextField(
+        enabled = !state.isSendingCode,
         value = state.city,
         onValueChange = { onFieldChange(RegisterField.City, it) },
         label = { Text("City (optional)") },
@@ -196,6 +202,7 @@ private fun RegisterFormSection(
     Spacer(modifier = Modifier.height(12.dp))
 
     OutlinedTextField(
+        enabled = !state.isSendingCode,
         value = state.address,
         onValueChange = { onFieldChange(RegisterField.Address, it) },
         label = { Text("Address (optional)") },
@@ -209,8 +216,22 @@ private fun RegisterFormSection(
         Spacer(modifier = Modifier.height(8.dp))
     }
 
-    Button(onClick = onSubmitClick, modifier = Modifier.fillMaxWidth()) {
-        Text("Send Code")
+    Button(
+        onClick = onSubmitClick,
+        modifier = Modifier.fillMaxWidth(),
+        enabled = !state.isSendingCode // disable while sending
+    ) {
+        if (state.isSendingCode) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.dp,
+                color = MaterialTheme.colorScheme.onPrimary
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Sending...")
+        } else {
+            Text("Send Code")
+        }
     }
 
     Spacer(modifier = Modifier.height(8.dp))
@@ -229,7 +250,6 @@ private fun CodeConfirmSection(
     onConfirm: (String) -> Unit,
     onBackToLoginClick: () -> Unit
 ) {
-    Text(text = "Prototype code (not sent): $generatedCodePreview")
     Spacer(modifier = Modifier.height(12.dp))
 
     var code by remember { mutableStateOf("") }

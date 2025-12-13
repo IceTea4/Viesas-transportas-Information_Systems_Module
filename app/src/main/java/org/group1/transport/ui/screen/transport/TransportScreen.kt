@@ -36,6 +36,7 @@ fun TransportScreen(
                     navController,
                     showRight = true,
                     showLeft = true,
+                    requireAdminForLeft=true,
                     onLeftArrowClick = {
                         navController.navigate("users")
                     },

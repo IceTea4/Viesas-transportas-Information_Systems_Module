@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.group1.transport.db.Role
@@ -36,10 +35,7 @@ class UserAdminViewModel(
     val users: StateFlow<List<UserEntity>> =
         combine(allUsersFlow, _ui) { all, state ->
             val q = state.query.trim().lowercase()
-            val filtered = if (q.isEmpty()) all else all.filter {
-                it.username.lowercase().contains(q)
-            }
-            filtered
+            if (q.isEmpty()) all else all.filter { it.username.lowercase().contains(q) }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     init {
@@ -48,97 +44,85 @@ class UserAdminViewModel(
                 if (id == null) {
                     _ui.value = _ui.value.copy(isAdmin = false)
                 } else {
-                    val me = userDao.select(id).first() // suspends until value available
+                    val me = userDao.select(id).first()
                     _ui.value = _ui.value.copy(isAdmin = (me.role == Role.ADMINISTRATOR))
                 }
             }
         }
     }
 
-    fun onQueryChange(newQuery: String) {
-        _ui.value = _ui.value.copy(query = newQuery)
-    }
-
-    fun onUserSelected(user: UserEntity) {
-        _ui.value = _ui.value.copy(selectedUser = user, message = null)
-    }
-
-    fun closeDialog() {
-        _ui.value = _ui.value.copy(selectedUser = null, message = null, deleteConfirmTarget = null, blockConfirmTarget = null)
-    }
+    fun showMessage(msg: String?) { _ui.value = _ui.value.copy(message = msg) }
+    fun onQueryChange(newQuery: String) { _ui.value = _ui.value.copy(query = newQuery) }
+    fun onUserSelected(user: UserEntity) { _ui.value = _ui.value.copy(selectedUser = user, message = null) }
+    fun closeDialog() { _ui.value = _ui.value.copy(selectedUser = null, message = null, deleteConfirmTarget = null, blockConfirmTarget = null) }
 
     private suspend fun isSelf(target: UserEntity): Boolean {
         val id = SessionManager.loggedInUserId.first()
         return id != null && id == target.id
     }
 
+    // Remove
     fun requestDelete(user: UserEntity) {
-        if (!ui.value.isAdmin) {
-            _ui.value = _ui.value.copy(message = "You do not have permission to perform this action.")
-            return
+        viewModelScope.launch {
+            if (!ui.value.isAdmin) { showMessage("You do not have permission."); return@launch }
+            if (user.role == Role.ADMINISTRATOR) { showMessage("Cannot remove an administrator."); return@launch }
+            if (isSelf(user)) { showMessage("You cannot delete your own account."); return@launch }
+            _ui.value = _ui.value.copy(deleteConfirmTarget = user)
         }
-        _ui.value = _ui.value.copy(deleteConfirmTarget = user)
     }
-
     fun confirmDelete() {
         val target = ui.value.deleteConfirmTarget ?: return
         viewModelScope.launch {
-            if (isSelf(target)) {
-                _ui.value = _ui.value.copy(message = "You cannot delete your own account.", deleteConfirmTarget = null)
-                return@launch
-            }
             try {
                 userDao.delete(target)
-                _ui.value = _ui.value.copy(message = "User deleted.", deleteConfirmTarget = null, selectedUser = null)
+                showMessage("User deleted.")
+                _ui.value = _ui.value.copy(deleteConfirmTarget = null, selectedUser = null)
             } catch (e: Exception) {
-                _ui.value = _ui.value.copy(message = "Failed to delete user.", deleteConfirmTarget = null)
+                showMessage("Failed to delete user.")
+                _ui.value = _ui.value.copy(deleteConfirmTarget = null)
             }
         }
     }
+    fun cancelDelete() { _ui.value = _ui.value.copy(deleteConfirmTarget = null) }
 
-    fun cancelDelete() {
-        _ui.value = _ui.value.copy(deleteConfirmTarget = null)
-    }
-
+    // Block / Unblock
     fun requestBlockToggle(user: UserEntity) {
-        if (!ui.value.isAdmin) {
-            _ui.value = _ui.value.copy(message = "You do not have permission to perform this action.")
-            return
+        viewModelScope.launch {
+            if (!ui.value.isAdmin) { showMessage("You do not have permission."); return@launch }
+            if (user.role == Role.ADMINISTRATOR) { showMessage("Cannot block an administrator."); return@launch }
+            if (isSelf(user)) { showMessage("You cannot block yourself."); return@launch }
+            _ui.value = _ui.value.copy(blockConfirmTarget = user)
         }
-        _ui.value = _ui.value.copy(blockConfirmTarget = user)
     }
-
     fun confirmBlockToggle() {
         val target = ui.value.blockConfirmTarget ?: return
         viewModelScope.launch {
             val updated = target.copy(isBlocked = !target.isBlocked)
             val ok = userDao.update(updated) > 0
-            _ui.value = _ui.value.copy(
-                message = if (ok) {
+            showMessage(
+                if (ok) {
                     if (updated.isBlocked) "User blocked." else "User unblocked."
-                } else "Failed to update user.",
-                blockConfirmTarget = null,
-                selectedUser = updated
+                } else "Failed to update user."
             )
+            _ui.value = _ui.value.copy(blockConfirmTarget = null)
+            // Do NOT set selectedUser here; leave dialog closed
         }
     }
+    fun cancelBlockToggle() { _ui.value = _ui.value.copy(blockConfirmTarget = null) }
 
-    fun cancelBlockToggle() {
-        _ui.value = _ui.value.copy(blockConfirmTarget = null)
-    }
-
+    // Role change
     fun changeRole(user: UserEntity, role: Role) {
-        if (!ui.value.isAdmin) {
-            _ui.value = _ui.value.copy(message = "You do not have permission to perform this action.")
-            return
-        }
         viewModelScope.launch {
+            if (!ui.value.isAdmin) {
+                showMessage("You do not have permission.")
+                return@launch
+            }
             val updated = user.copy(role = role)
             val ok = userDao.update(updated) > 0
-            _ui.value = _ui.value.copy(
-                message = if (ok) "Role changed to ${role.name}." else "Failed to change role.",
-                selectedUser = updated
-            )
+            if (!ok) {
+                showMessage("Failed to change role.")
+            }
+            // Do NOT set selectedUser; list will reflect the change via Flow
         }
     }
 }

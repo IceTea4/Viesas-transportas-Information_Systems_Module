@@ -111,7 +111,7 @@ class MainActivity : ComponentActivity() {
                         RouteScreen(navController)
                     }
                     composable(route = "support/setting") {
-                        org.group1.transport.ui.screen.support.view.SupportSettingScreen()
+                        org.group1.transport.ui.screen.support.view.SupportSettingScreen(navController = navController)
                     }
                     composable(route = "support/notifications") {
                         org.group1.transport.ui.screen.support.view.SupportNotificationsScreen()

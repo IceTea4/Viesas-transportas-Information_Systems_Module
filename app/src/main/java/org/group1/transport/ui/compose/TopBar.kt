@@ -32,7 +32,8 @@ fun TopBar(
     showLeft: Boolean = false,
     showRight: Boolean = false,
     onLeftArrowClick: () -> Unit = {},
-    onRightArrowClick: () -> Unit = {}
+    onRightArrowClick: () -> Unit = {},
+    requireAdminForLeft: Boolean = false // NEW: hide left button for non-admin when needed
 ) {
     val userDao: UserDao = koinInject()
     val loggedInId by SessionManager.loggedInUserId.collectAsState(initial = null)
@@ -81,16 +82,17 @@ fun TopBar(
             }
         },
         navigationIcon = {
-            if (showLeft) {
+            if (showLeft && (!requireAdminForLeft || isAdmin)) {
                 IconButton(onClick = onLeftArrowClick) {
-                    Icon(Icons.Filled.AccountCircle, contentDescription = "Back")
+                    Icon(Icons.Filled.AccountCircle, contentDescription = "Users / Back")
                 }
             }
         },
         actions = {
-            if (showRight && isAdmin) {
+            // Star (analytics) stays visible if showRight is true; no admin gating
+            if (showRight) {
                 IconButton(onClick = onRightArrowClick) {
-                    Icon(Icons.Filled.Star, contentDescription = "Users")
+                    Icon(Icons.Filled.Star, contentDescription = "Analytics")
                 }
             }
         },

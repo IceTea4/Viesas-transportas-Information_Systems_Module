@@ -26,6 +26,7 @@ fun RouteScreen(navController: NavHostController) {
                     navController,
                     showRight = true,
                     showLeft = true,
+                    requireAdminForLeft=true,
                     onLeftArrowClick = {
                         navController.navigate("users")
                     },

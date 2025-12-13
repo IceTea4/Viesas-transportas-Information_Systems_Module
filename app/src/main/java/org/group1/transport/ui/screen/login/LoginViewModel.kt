@@ -2,6 +2,7 @@ package org.group1.transport.ui.screen.login
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.firstOrNull
@@ -29,11 +30,17 @@ class LoginViewModel(private val userDao: UserDao) : ViewModel() {
         viewModelScope.launch {
             _loginState.value = LoginState.Loading
             val user = userDao.findByUsername(username).firstOrNull()
-            if (user != null && user.password == password) {
-                SessionManager.login(user.id)
-                _loginState.value = LoginState.Success
-            } else {
-                _loginState.value = LoginState.Error("Invalid username or password")
+            when {
+                user == null || user.password != password -> {
+                    _loginState.value = LoginState.Error("Invalid username or password")
+                }
+                user.isBlocked -> {
+                    _loginState.value = LoginState.Error("Your account is blocked. Please contact support.")
+                }
+                else -> {
+                    SessionManager.login(user.id)
+                    _loginState.value = LoginState.Success
+                }
             }
         }
     }
@@ -52,6 +59,10 @@ class LoginViewModel(private val userDao: UserDao) : ViewModel() {
 
     fun submitRegistrationForm() {
         val state = _registerUiState.value
+
+        // Prevent double-tap while sending
+        if (state.isSendingCode) return
+
         val errors = validate(state)
         if (errors.isNotEmpty()) {
             _registerUiState.value = state.copy(errorMessage = errors.joinToString("\n"))
@@ -59,17 +70,21 @@ class LoginViewModel(private val userDao: UserDao) : ViewModel() {
         }
 
         val code = generateCode()
-        _registerUiState.value = state.copy(generatedCode = code, errorMessage = null)
+        _registerUiState.value = state.copy(generatedCode = code, errorMessage = null, isSendingCode = true)
 
-        // Send email for real (will fail until endpoint is configured)
         viewModelScope.launch {
-            val sent = EmailService.sendVerificationEmail(email = state.email.trim(), code = code)
-            if (sent) {
-                _screenMode.value = ScreenMode.CodeConfirm
-            } else {
-                _registerUiState.value = _registerUiState.value.copy(
-                    errorMessage = "Failed to send verification email. Please try again."
-                )
+            try {
+                val sent = EmailService.sendVerificationEmail(email = state.email.trim(), code = code)
+                if (sent) {
+                    _screenMode.value = ScreenMode.CodeConfirm
+                } else {
+                    _registerUiState.value = _registerUiState.value.copy(
+                        errorMessage = "Failed to send verification email. Please try again."
+                    )
+                }
+            } finally {
+                // Always clear sending flag, even on error
+                _registerUiState.value = _registerUiState.value.copy(isSendingCode = false)
             }
         }
     }
@@ -77,28 +92,32 @@ class LoginViewModel(private val userDao: UserDao) : ViewModel() {
     fun confirmCodeAndRegister(inputCode: String) {
         val state = _registerUiState.value
         if (inputCode != state.generatedCode) {
-            _registerUiState.value = state.copy(errorMessage = "Invalid code. Please check and try again.")
+            // Wrong code: show message and return to registration form
+            _registerUiState.value = state.copy(errorMessage = "Invalid code. Please retry.")
+            _screenMode.value = ScreenMode.RegisterForm
             return
         }
 
         viewModelScope.launch {
             val entity = UserEntity(
                 id = 0,
-                name = state.name.trim(),            // optional
-                surname = state.surname.trim(),      // optional
+                name = state.name.trim(),
+                surname = state.surname.trim(),
                 email = state.email.trim(),
-                password = state.password,           // plain for school project; hash in real apps
+                password = state.password,
                 username = state.username.trim(),
-                city = state.city.trim(),            // optional
-                address = state.address.trim(),      // optional
-                notifications = false,               // removed from UI; default false (can toggle later)
+                city = state.city.trim(),
+                address = state.address.trim(),
+                notifications = false,
                 isBlocked = false,
-                role = Role.USER                     // force USER
+                role = Role.USER
             )
             val insertId = userDao.insert(entity)
             if (insertId > 0) {
-                SessionManager.login(insertId.toInt())
-                _loginState.value = LoginState.Success
+                // Success message while staying on the confirmation screen briefly
+                _registerUiState.value = state.copy(errorMessage = "Registration successful! Redirecting to login...")
+                // Wait a couple of seconds, then reset and go to Login
+                delay(2000)
                 _screenMode.value = ScreenMode.Login
                 _registerUiState.value = RegisterUiState()
             } else {
@@ -122,7 +141,6 @@ class LoginViewModel(private val userDao: UserDao) : ViewModel() {
         if (!isValidEmail(state.email.trim())) errors += "Email must be a valid Gmail address."
         if (state.password.length < 6) errors += "Password must be at least 6 characters."
         if (state.username.trim().length !in 3..20) errors += "Username must be between 3 and 20 characters."
-        // Optional fields: no errors added for empty name/surname/city/address
         return errors
     }
 
@@ -151,10 +169,11 @@ data class RegisterUiState(
     val username: String = "",
     val city: String = "",
     val address: String = "",
-    val notifications: Boolean = false, // default false; no UI toggle during registration
+    val notifications: Boolean = false,
     val role: Role = Role.USER,
     val generatedCode: String = "",
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val isSendingCode: Boolean = false
 )
 
 enum class RegisterField { Name, Surname, Email, Password, Username, City, Address }

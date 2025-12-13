@@ -23,9 +23,11 @@ import androidx.compose.ui.unit.dp
 import org.koin.androidx.compose.koinViewModel
 import java.text.SimpleDateFormat
 import java.util.Locale
+import androidx.navigation.NavHostController
 
 @Composable
 fun SupportSettingScreen(
+    navController: NavHostController,
     viewModel: SettingsViewModel = koinViewModel()
 ) {
     val notificationsEnabled by viewModel.notificationsEnabled.collectAsState()
@@ -180,6 +182,21 @@ fun SupportSettingScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Logout button
+            Button(
+                onClick = {
+                    viewModel.logout()
+                    navController.navigate("login") {
+                        popUpTo("login") { inclusive = true }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Logout")
             }
         }
     }

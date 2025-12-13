@@ -1,14 +1,24 @@
 package org.group1.transport.ui.screen.users
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,9 +51,9 @@ fun UsersScreen(navController: NavHostController) {
             TopBar(
                 navController,
                 showLeft = true,
-                showRight = true, // will auto-hide if not admin via TopBar logic
+                // Back arrow for this screen
                 onLeftArrowClick = { navController.popBackStack() },
-                onRightArrowClick = { /* maybe navigate to route (already wired elsewhere) */ }
+                showRight = true // star/analytics visible for all users
             )
         },
         bottomBar = { NavigationButtonBar(navController) },
@@ -72,28 +82,29 @@ fun UsersScreen(navController: NavHostController) {
                 label = { Text("Search by username") },
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(12.dp))
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(users) { user ->
-                    UserCard(user = user, onClick = { vm.onUserSelected(user) })
+                    UserCard(
+                        user = user,
+                        onHeaderClick = { vm.onUserSelected(user) },
+                        onBlockClick = { vm.requestBlockToggle(user) },
+                        onRemoveClick = { vm.requestDelete(user) },
+                        onRoleSelected = { role -> vm.changeRole(user, role) }
+                    )
                 }
             }
         }
 
-        // Details dialog and confirmations
-        val selected = ui.selectedUser
-        if (selected != null) {
+        // Info-only dialog
+        ui.selectedUser?.let { selected ->
             UserDetailsDialog(
                 user = selected,
-                onDismiss = { vm.closeDialog() },
-                onBlockRequest = { vm.requestBlockToggle(selected) },
-                onDeleteRequest = { vm.requestDelete(selected) },
-                onRoleChange = { role -> vm.changeRole(selected, role) },
-                message = ui.message
+                onDismiss = { vm.closeDialog() }
             )
         }
 
@@ -118,29 +129,85 @@ fun UsersScreen(navController: NavHostController) {
                 dismissButton = { TextButton(onClick = vm::cancelDelete) { Text("Cancel") } }
             )
         }
+
+        // Simple message dialog
+        ui.message?.let { msg ->
+            AlertDialog(
+                onDismissRequest = { vm.showMessage(null) },
+                confirmButton = {
+                    TextButton(onClick = { vm.showMessage(null) }) { Text("OK") }
+                },
+                title = { Text("Message") },
+                text = { Text(msg) }
+            )
+        }
     }
 }
 
 @Composable
-private fun UserCard(user: UserEntity, onClick: () -> Unit) {
+private fun UserCard(
+    user: UserEntity,
+    onHeaderClick: () -> Unit,
+    onBlockClick: () -> Unit,
+    onRemoveClick: () -> Unit,
+    onRoleSelected: (Role) -> Unit
+) {
+    var roleMenuExpanded by remember { mutableStateOf(false) }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(160.dp)
-            .padding(horizontal = 4.dp),
-        onClick = onClick
+            .heightIn(min = 160.dp)
+            .padding(horizontal = 4.dp)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(text = "Username: ${user.username}", style = MaterialTheme.typography.titleMedium)
-            Text(text = "Name: ${user.name} ${user.surname}".trim())
-            Text(text = "Email: ${user.email}")
-            Text(text = "Role: ${user.role.name}")
-            Text(text = "Blocked: ${user.isBlocked}")
-            Text(text = "City: ${user.city}")
-            Text(text = "Address: ${user.address}")
+            // Header area click opens details; controls below do NOT open details
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onHeaderClick)
+            ) {
+                Text(text = "Username: ${user.username}", style = MaterialTheme.typography.titleMedium)
+                Text(text = "Name: ${user.name} ${user.surname}".trim())
+                Text(text = "Role: ${user.role.name}")
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(onClick = onBlockClick) {
+                    Text(if (user.isBlocked) "Unblock" else "Block")
+                }
+
+                Box {
+                    Button(onClick = { roleMenuExpanded = true }) {
+                        Text("Change role")
+                    }
+                    DropdownMenu(
+                        expanded = roleMenuExpanded,
+                        onDismissRequest = { roleMenuExpanded = false }
+                    ) {
+                        Role.entries.forEach { role ->
+                            DropdownMenuItem(
+                                text = { Text(role.name) },
+                                onClick = {
+                                    roleMenuExpanded = false
+                                    onRoleSelected(role)
+                                }
+                            )
+                        }
+                    }
+                }
+
+                Button(onClick = onRemoveClick) {
+                    Text("Remove")
+                }
+            }
         }
     }
 }
@@ -148,14 +215,9 @@ private fun UserCard(user: UserEntity, onClick: () -> Unit) {
 @Composable
 private fun UserDetailsDialog(
     user: UserEntity,
-    onDismiss: () -> Unit,
-    onBlockRequest: () -> Unit,
-    onDeleteRequest: () -> Unit,
-    onRoleChange: (Role) -> Unit,
-    message: String?
+    onDismiss: () -> Unit
 ) {
     var showPassword by remember { mutableStateOf(false) }
-    var selectedRole by remember { mutableStateOf(user.role) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -200,48 +262,11 @@ private fun UserDetailsDialog(
                 Text("Address: ${user.address}")
                 Text("Notifications: ${user.notifications}")
                 Text("Blocked: ${user.isBlocked}")
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(text = "Role:")
-                RoleSelector(
-                    selected = selectedRole,
-                    onSelected = { role ->
-                        selectedRole = role
-                        onRoleChange(role)
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = onBlockRequest) {
-                        Text(if (user.isBlocked) "Unblock user" else "Block user")
-                    }
-                    Button(onClick = onDeleteRequest) {
-                        Text("Delete user")
-                    }
-                }
-
-                if (message != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(message, color = MaterialTheme.colorScheme.primary)
-                }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
+            // No extra Close button; only the X in the title
+            Text("")
         }
     )
-}
-
-@Composable
-private fun RoleSelector(selected: Role, onSelected: (Role) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Role.values().forEach { role ->
-            Button(onClick = { onSelected(role) }, enabled = selected != role) {
-                Text(role.name)
-            }
-        }
-    }
 }

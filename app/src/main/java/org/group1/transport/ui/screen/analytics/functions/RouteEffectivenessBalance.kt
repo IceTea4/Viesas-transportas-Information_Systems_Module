@@ -49,7 +49,7 @@ fun RouteEffectivenessBalanceScreen(navController: NavHostController, viewModel:
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        topBar = { TopBar(navController, showLeft = true, onLeftArrowClick = { navController.navigate("analytics") }) },
+        topBar = { TopBar(navController, showRight = true, onRightArrowClick = { navController.navigate("analytics") }) },
         bottomBar = { NavigationButtonBar(navController) },
     ) { innerPadding ->
 

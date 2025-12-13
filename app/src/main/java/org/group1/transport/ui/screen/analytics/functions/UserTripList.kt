@@ -11,14 +11,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -28,14 +36,18 @@ import org.group1.transport.ui.compose.NavigationButtonBar
 import org.group1.transport.ui.compose.TopBar
 import org.koin.androidx.compose.koinViewModel
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UserTripListScreen(navController: NavHostController, viewModel: UserTripListViewModel = koinViewModel()) {
     val filteredTrips by viewModel.filteredTrips.collectAsState(initial = emptyList())
     val isUserLoggedIn by viewModel.isUserLoggedIn.collectAsState()
     val startDate by viewModel.startDateFilter.collectAsState()
     val endDate by viewModel.endDateFilter.collectAsState()
+    var showStartDatePicker by remember { mutableStateOf(false) }
+    var showEndDatePicker by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -64,20 +76,12 @@ fun UserTripListScreen(navController: NavHostController, viewModel: UserTripList
 
             // Date Filter Row
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = startDate,
-                    onValueChange = viewModel::onStartDateChanged,
-                    label = { Text("From") },
-                    placeholder = { Text("yyyy.MM.dd") },
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = endDate,
-                    onValueChange = viewModel::onEndDateChanged,
-                    label = { Text("To") },
-                    placeholder = { Text("yyyy.MM.dd") },
-                    modifier = Modifier.weight(1f)
-                )
+                Button(onClick = { showStartDatePicker = true }, modifier = Modifier.weight(1f)) {
+                    Text(startDate?.let { SimpleDateFormat("yyyy.MM.dd", Locale.getDefault()).format(it) } ?: "Select Start Date")
+                }
+                Button(onClick = { showEndDatePicker = true }, modifier = Modifier.weight(1f)) {
+                    Text(endDate?.let { SimpleDateFormat("yyyy.MM.dd", Locale.getDefault()).format(it) } ?: "Select End Date")
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -107,6 +111,38 @@ fun UserTripListScreen(navController: NavHostController, viewModel: UserTripList
                         }
                     }
                 }
+            }
+        }
+
+        if (showStartDatePicker) {
+            val datePickerState = rememberDatePickerState()
+            DatePickerDialog(
+                onDismissRequest = { showStartDatePicker = false },
+                confirmButton = {
+                    TextButton(onClick = { 
+                        datePickerState.selectedDateMillis?.let { viewModel.onStartDateSelected(Date(it)) }
+                        showStartDatePicker = false 
+                    }) { Text("OK") }
+                },
+                dismissButton = { TextButton(onClick = { showStartDatePicker = false }) { Text("Cancel") } }
+            ) {
+                DatePicker(state = datePickerState)
+            }
+        }
+
+        if (showEndDatePicker) {
+            val datePickerState = rememberDatePickerState()
+            DatePickerDialog(
+                onDismissRequest = { showEndDatePicker = false },
+                confirmButton = {
+                    TextButton(onClick = { 
+                        datePickerState.selectedDateMillis?.let { viewModel.onEndDateSelected(Date(it)) }
+                        showEndDatePicker = false 
+                    }) { Text("OK") }
+                },
+                dismissButton = { TextButton(onClick = { showEndDatePicker = false }) { Text("Cancel") } }
+            ) {
+                DatePicker(state = datePickerState)
             }
         }
     }

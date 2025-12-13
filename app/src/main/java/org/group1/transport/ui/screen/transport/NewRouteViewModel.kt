@@ -16,6 +16,7 @@ import org.group1.transport.db.RouteDao
 import org.group1.transport.db.RouteEntity
 import org.group1.transport.db.VehicleDao
 import org.group1.transport.db.VehicleEntity
+import kotlin.math.*
 
 class NewRouteViewModel(
     private val vehicleDao: VehicleDao,
@@ -81,7 +82,7 @@ class NewRouteViewModel(
                 if(index < busStops.size - 1) {
                     val nextStop = busStops[index+1]
                     distanceToNext = calculateDistance(busStop, nextStop)
-                    timeToNext = calculateTime(busStop, nextStop)
+                    timeToNext = calculateTime(distanceToNext)
                 } else {
                     distanceToNext = 0.0
                     timeToNext = 0L
@@ -103,19 +104,33 @@ class NewRouteViewModel(
         var totalDistance = 0.0
         var totalDuration = 0L
         for (i in 0 until busStops.size - 1) {
-            totalDistance += calculateDistance(busStops[i], busStops[i + 1])
-            totalDuration += calculateTime(busStops[i], busStops[i + 1])
+            val distance = calculateDistance(busStops[i], busStops[i + 1])
+            totalDistance += distance
+            totalDuration += calculateTime(distance)
         }
         return Pair(totalDistance, totalDuration)
     }
 
-    // Placeholder for real calculation
     private fun calculateDistance(stop1: BusStopEntity, stop2: BusStopEntity): Double {
-        return 1.0 // Replace with actual distance calculation
+        val earthRadius = 6371.0
+
+        val lat1 = Math.toRadians(stop1.latitude)
+        val lon1 = Math.toRadians(stop1.longitude)
+        val lat2 = Math.toRadians(stop2.latitude)
+        val lon2 = Math.toRadians(stop2.longitude)
+
+        val dLat = lat2 - lat1
+        val dLon = lon2 - lon1
+
+        val a = sin(dLat / 2).pow(2) + cos(lat1) * cos(lat2) * sin(dLon / 2).pow(2)
+        val c = 2 * atan2(sqrt(a), sqrt(1 - a))
+
+        return earthRadius * c
     }
 
-    // Placeholder for real calculation
-    private fun calculateTime(stop1: BusStopEntity, stop2: BusStopEntity): Long {
-        return 60000 // Replace with actual time calculation
+    private fun calculateTime(distance: Double): Long {
+        val speed = 45.0
+        val timeInHours = distance / speed
+        return (timeInHours * 3600000).toLong()
     }
 }

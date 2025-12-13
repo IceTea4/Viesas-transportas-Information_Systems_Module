@@ -45,7 +45,7 @@ fun NewRoute(
                 onDismissRequest = { expanded = false },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                vehicles.forEach { vehicle ->
+                vehicles.filter { it.routeId == null }.forEach { vehicle ->
                     DropdownMenuItem(
                         text = { Text(text = vehicle.number) },
                         onClick = {
@@ -103,12 +103,19 @@ fun NewRoute(
 
     // Bus Stop selection dialog
     if (showBusStopDialog) {
+        val lastSelectedBusStopId = selectedBusStops.lastOrNull()?.id
+        val selectableBusStops = if (lastSelectedBusStopId != null) {
+            allBusStops.filter { it.id != lastSelectedBusStopId }
+        } else {
+            allBusStops
+        }
+
         AlertDialog(
             onDismissRequest = { showBusStopDialog = false },
             title = { Text("Select a Bus Stop") },
             text = {
                 LazyColumn {
-                    items(allBusStops) { busStop ->
+                    items(selectableBusStops) { busStop ->
                         Text(busStop.name, modifier = Modifier
                             .fillMaxWidth()
                             .clickable { viewModel.addBusStop(busStop) }

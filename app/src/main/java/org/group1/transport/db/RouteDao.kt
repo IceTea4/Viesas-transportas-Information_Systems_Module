@@ -26,6 +26,9 @@ interface RouteDao {
     @Delete
     suspend fun delete(data: RouteEntity)
 
+    @Query("DELETE FROM routes WHERE id = :id")
+    suspend fun deleteById(id: Int)
+
     @Query("SELECT * FROM routes WHERE id=:id")
     fun select(id: Int): Flow<RouteEntity>
 

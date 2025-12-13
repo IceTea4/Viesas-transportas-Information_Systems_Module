@@ -1,7 +1,7 @@
 package org.group1.transport.ui.screen.route
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,6 +10,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import org.group1.transport.ui.compose.NavigationButtonBar
 import org.group1.transport.ui.compose.TopBar
@@ -39,23 +40,24 @@ fun RouteScreen(navController: NavHostController) {
             NavigationButtonBar(navController)
         },
     ) { innerPadding ->
-        Column(modifier = Modifier.padding(innerPadding)) {
-            Text("route")
-        }
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxSize(),
-        verticalArrangement = Arrangement.Center
-    ) {
-        Button(
-            onClick = {
-                // Guest access does not require credentials
-                navController.navigate("findFastest")
-            },
-            modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier
+                .padding(innerPadding)
+                .fillMaxSize()
         ) {
-            Text("find route")
+            Text("route")
+            Spacer(Modifier.weight(1f))
+            Button(
+                onClick = {
+                    // Guest access does not require credentials
+                    navController.navigate("findFastest")
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(30.dp)
+            ) {
+                Text("find route")
+            }
         }
     }
 }

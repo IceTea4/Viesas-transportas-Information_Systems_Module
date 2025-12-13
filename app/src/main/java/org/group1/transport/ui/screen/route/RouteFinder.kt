@@ -1,19 +1,20 @@
 package org.group1.transport.ui.screen.route
 
-import android.text.Layout
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,38 +22,54 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import androidx.compose.material3.Icon
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.ui.Alignment
+import org.group1.transport.db.BusStopEntity
 import org.group1.transport.ui.compose.NavigationButtonBar
 import org.group1.transport.ui.compose.TopBar
 import org.group1.transport.ui.screen.support.view.SupportIconsRow
+import org.koin.androidx.compose.koinViewModel
+import java.util.concurrent.TimeUnit
 
 @Composable
-fun RouteFinder(navController: NavHostController) {
+fun RouteFinder(
+    navController: NavHostController,
+    viewModel: RouteFinderViewModel = koinViewModel()
+) {
+    val busStops by viewModel.busStops.collectAsState()
     var expanded1 by remember { mutableStateOf(false) }
     var expanded2 by remember { mutableStateOf(false) }
-    var t1 by remember { mutableStateOf("Pasirinkite stotelę") }
-    var t2 by remember { mutableStateOf("Pasirinkite stotelę") }
+    var selectedStop1 by remember { mutableStateOf<BusStopEntity?>(null) }
+    var selectedStop2 by remember { mutableStateOf<BusStopEntity?>(null) }
+    val routeResult by viewModel.routeResult.collectAsState()
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-        // Center content
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        topBar = {
+            Column {
+                TopBar(
+                    navController,
+                    showLeft = true,
+                    onLeftArrowClick = { navController.popBackStack() }
+                )
+                SupportIconsRow(navController)
+            }
+        },
+        bottomBar = {
+            NavigationButtonBar(navController)
+        }
+    ) { innerPadding ->
         Column(
-            modifier = Modifier.align(Alignment.Center),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(16.dp)
         ) {
-            // 🔹 First dropdown (own Box)
-            Box {
+            // First dropdown
+            Box(modifier = Modifier.fillMaxWidth()) {
                 Button(
                     onClick = { expanded1 = !expanded1 },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(t1)
+                    Text(selectedStop1?.name ?: "Pasirinkite stotelę")
                 }
 
                 DropdownMenu(
@@ -60,30 +77,30 @@ fun RouteFinder(navController: NavHostController) {
                     onDismissRequest = { expanded1 = false },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    DropdownMenuItem(
-                        text = { Text("Stotelė A") },
-                        onClick = {
-                            t1 = "Stotelė A"
-                            expanded1 = false
+                    busStops.forEach { stop ->
+                        if (stop != selectedStop2) {
+                            DropdownMenuItem(
+                                text = { Text(stop.name) },
+                                onClick = {
+                                    selectedStop1 = stop
+                                    expanded1 = false
+                                    viewModel.clearFastestRouteInfo()
+                                }
+                            )
                         }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Stotelė B") },
-                        onClick = {
-                            t1 = "Stotelė B"
-                            expanded1 = false
-                        }
-                    )
+                    }
                 }
             }
 
-            // 🔹 Second dropdown (own Box)
-            Box {
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Second dropdown
+            Box(modifier = Modifier.fillMaxWidth()) {
                 Button(
                     onClick = { expanded2 = !expanded2 },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(t2)
+                    Text(selectedStop2?.name ?: "Pasirinkite stotelę")
                 }
 
                 DropdownMenu(
@@ -91,32 +108,75 @@ fun RouteFinder(navController: NavHostController) {
                     onDismissRequest = { expanded2 = false },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    DropdownMenuItem(
-                        text = { Text("Stotelė A") },
-                        onClick = {
-                            t2 = "Stotelė A"
-                            expanded2 = false
+                    busStops.forEach { stop ->
+                        if (stop != selectedStop1) {
+                            DropdownMenuItem(
+                                text = { Text(stop.name) },
+                                onClick = {
+                                    selectedStop2 = stop
+                                    expanded2 = false
+                                    viewModel.clearFastestRouteInfo()
+                                }
+                            )
                         }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Stotelė B") },
-                        onClick = {
-                            t2 = "Stotelė B"
-                            expanded2 = false
-                        }
-                    )
+                    }
                 }
             }
-        }
 
-        // ✅ Third button at the bottom
-        Button(
-            onClick = { /* Do something */ },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-        ) {
-            Text("Rasti maršrutą")
+            Spacer(modifier = Modifier.height(24.dp))
+
+            when (val result = routeResult) {
+                is RouteSearchResult.Direct -> {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text("Tiesioginis maršrutas:")
+                            Text("Transporto priemonės tipas: ${result.info.vehicle.type}")
+                            Text("Transporto priemonės numeris: ${result.info.vehicle.number}")
+                            Text("Atstumas: ${String.format("%.2f", result.info.totalDistance)} km")
+                            val minutes = TimeUnit.MILLISECONDS.toMinutes(result.info.totalTime)
+                            val seconds = TimeUnit.MILLISECONDS.toSeconds(result.info.totalTime) % 60
+                            Text("Kelionės laikas: $minutes min $seconds s")
+                        }
+                    }
+                }
+                is RouteSearchResult.Transfer -> {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text("Maršrutas su persėdimu:")
+                            Text("1. Važiuokite su ${result.info.vehicle1.type} ${result.info.vehicle1.number} iki stotelės ${result.info.transferStop.name}")
+                            Text("2. Persėskite į ${result.info.vehicle2.type} ${result.info.vehicle2.number}")
+                            Text("Visas atstumas: ${String.format("%.2f", result.info.totalDistance)} km")
+                            val minutes = TimeUnit.MILLISECONDS.toMinutes(result.info.totalTime)
+                            val seconds = TimeUnit.MILLISECONDS.toSeconds(result.info.totalTime) % 60
+                            Text("Visas kelionės laikas: $minutes min $seconds s")
+                        }
+                    }
+                }
+                is RouteSearchResult.NotFound -> {
+                    if (selectedStop1 != null && selectedStop2 != null) {
+                        Text("Tiesioginio maršruto arba maršruto su vienu persėdimu nerasta.")
+                    }
+                }
+                null -> {}
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            // Third button at the bottom
+            Button(
+                onClick = { 
+                    selectedStop1?.let { start ->
+                        selectedStop2?.let { end ->
+                            viewModel.findFastestRoute(start, end)
+                        }
+                    }
+                 },
+                modifier = Modifier
+                    .fillMaxWidth(),
+                enabled = selectedStop1 != null && selectedStop2 != null
+            ) {
+                Text("Rasti maršrutą")
+            }
         }
     }
 }

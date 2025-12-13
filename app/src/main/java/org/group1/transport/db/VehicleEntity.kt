@@ -12,13 +12,13 @@ import java.util.Date
             entity = TripEntity::class,
             parentColumns = ["id"],
             childColumns = ["tripId"],
-            onDelete = ForeignKey.CASCADE
+            onDelete = ForeignKey.SET_NULL
         ),
         ForeignKey(
             entity = RouteEntity::class,
             parentColumns = ["id"],
             childColumns = ["routeId"],
-            onDelete = ForeignKey.CASCADE
+            onDelete = ForeignKey.SET_NULL
         )
     ]
 )
@@ -30,6 +30,6 @@ data class VehicleEntity(
     val seats: Int,
     val standingSpots: Int,
     val type: VehicleType,
-    val tripId: Int,
-    val routeId: Int
+    val tripId: Int? = null,
+    val routeId: Int? = null
 )

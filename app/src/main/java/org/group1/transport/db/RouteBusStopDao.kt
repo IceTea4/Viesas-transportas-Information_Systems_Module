@@ -33,6 +33,8 @@ interface RouteBusStopDao {
     // Get all RouteBusStops for a specific route
     @Query("SELECT * FROM routebusstop WHERE routeId = :routeId ORDER BY routeStopNumber ASC")
     fun getBusStopsForRoute(routeId: Int): Flow<List<RouteBusStopEntity>>
+    @Query("SELECT * FROM routebusstop")
+    fun getAllBusStops(): Flow<List<RouteBusStopEntity>>
 
     // Get all RouteBusStops for a specific trip
     @Query("SELECT * FROM routebusstop WHERE busStopId = :busStopId")

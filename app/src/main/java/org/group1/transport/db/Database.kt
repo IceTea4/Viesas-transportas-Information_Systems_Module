@@ -5,7 +5,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 
 @Database(
-    version = 11, // Incremented the version number
+    version = 12, // Incremented the version number
     entities = [
         BusStopEntity::class,
         RouteEntity::class,

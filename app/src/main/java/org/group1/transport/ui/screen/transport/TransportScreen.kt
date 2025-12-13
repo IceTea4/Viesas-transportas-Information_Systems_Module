@@ -1,6 +1,8 @@
 package org.group1.transport.ui.screen.transport
 
+import android.text.Layout
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -47,9 +49,23 @@ fun TransportScreen(
         bottomBar = {
             NavigationButtonBar(navController)
         },
+        floatingActionButtonPosition = FabPosition.Center,
         floatingActionButton = {
-            FloatingActionButton(onClick = { navController.navigate("giveRoute") }) {
-                Icon(Icons.Default.Add, contentDescription = "Create New Route")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                FloatingActionButton(modifier = Modifier.width(150.dp)
+                    , onClick = { navController.navigate("giveRoute") }) {
+//                    Icon(Icons.Default.Add, contentDescription = "Create New Route")
+                    Text("New Route")
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                FloatingActionButton(modifier = Modifier.width(150.dp),
+                    onClick = { navController.navigate("VehicleCreationScreen") }) {
+//                    Icon(Icons.Default.Add, contentDescription = "Add New Vehicle")
+                    Text("New Vehicle")
+                }
             }
         }
     ) { innerPadding ->
@@ -57,6 +73,7 @@ fun TransportScreen(
             modifier = Modifier
                 .padding(innerPadding)
                 .padding(16.dp)
+                .padding(bottom = 70.dp)
                 .fillMaxSize()
         ) {
             items(vehiclesWithRoutes) { vehicle ->

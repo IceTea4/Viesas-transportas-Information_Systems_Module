@@ -45,7 +45,8 @@ class NewRouteViewModel(
 
     fun addBusStop(busStop: BusStopEntity) {
         _selectedBusStops.update { currentStops ->
-            if (busStop in currentStops) currentStops else currentStops + busStop
+//            if (busStop in currentStops) currentStops else
+                currentStops + busStop
         }
     }
 

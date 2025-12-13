@@ -36,6 +36,7 @@ import kotlinx.coroutines.launch
 import org.group1.transport.db.*
 import org.group1.transport.notification.NotificationHelper
 import org.group1.transport.notification.TripNotificationScheduler
+import org.group1.transport.ui.screen.transport.VehicleCreationScreen
 import org.koin.android.ext.android.inject
 import java.time.LocalTime
 import java.util.Calendar
@@ -158,6 +159,9 @@ class MainActivity : ComponentActivity() {
                     // laikinas gal
                     composable(route = "giveRoute"){
                         NewRoute(navController)
+                    }
+                    composable(route = "VehicleCreationScreen"){
+                        VehicleCreationScreen(navController)
                     }
                     // laikinas gal
                     composable(
@@ -373,7 +377,7 @@ class MainActivity : ComponentActivity() {
 
             busyRides.forEach { (daysAgo, departureTime) ->
                 val rideDate = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -daysAgo) }.time
-                val newTripIds = (1..100).map {
+                val newTripIds = (1..5).map {
                     tripDao.insert(TripEntity(
                         startAddress = "Overload Start",
                         endAddress = "Overload End",
@@ -395,7 +399,7 @@ class MainActivity : ComponentActivity() {
                         standingSpots = 20,
                         type = VehicleType.BUS,
                         tripId = tripId.toInt(),
-                        routeId = targetRouteId.toInt()
+                        routeId = null
                     ))
 
                     ticketDao.insert(TicketEntity(

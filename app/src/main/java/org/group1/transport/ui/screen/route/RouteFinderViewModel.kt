@@ -9,24 +9,24 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.group1.transport.db.*
+import java.util.PriorityQueue
 
-data class FastestRouteInfo(
+data class RouteLeg(
     val vehicle: VehicleEntity,
-    val totalTime: Long,
-    val totalDistance: Double
+    val startStop: BusStopEntity,
+    val endStop: BusStopEntity,
+    val travelTime: Long,
+    val travelDistance: Double
 )
 
-data class FastestTransferRouteInfo(
-    val vehicle1: VehicleEntity,
-    val vehicle2: VehicleEntity,
-    val transferStop: BusStopEntity,
+data class Journey(
+    val legs: List<RouteLeg>,
     val totalTime: Long,
     val totalDistance: Double
 )
 
 sealed class RouteSearchResult {
-    data class Direct(val info: FastestRouteInfo) : RouteSearchResult()
-    data class Transfer(val info: FastestTransferRouteInfo) : RouteSearchResult()
+    data class Found(val journey: Journey) : RouteSearchResult()
     object NotFound : RouteSearchResult()
 }
 
@@ -53,102 +53,87 @@ class RouteFinderViewModel(
         viewModelScope.launch {
             _routeResult.value = null // Reset
 
-            val allRoutes = routeDao.selectAll().first()
+            // 1. Pre-fetch all data
             val allVehicles = vehicleDao.selectAll().first()
             val allRouteStops = routeBusStopDao.getAllBusStops().first()
-            val allBusStopsMap = busStopDao.selectAll().first().associateBy { it.id }
+            val allBusStopsMap = _busStops.value.associateBy { it.id }
             val stopsByRouteId = allRouteStops.groupBy { it.routeId }
 
-            // Stage 1: Find Direct Route
-            var minDirectTime = Long.MAX_VALUE
-            var bestDirectInfo: FastestRouteInfo? = null
+            // 2. Initialize Dijkstra's data structures
+            val minTime = mutableMapOf<Pair<Int, Int>, Long>().withDefault { Long.MAX_VALUE } // (stopId, numLegs) -> time
+            val bestJourneyTo = mutableMapOf<Pair<Int, Int>, Journey>() // (stopId, numLegs) -> Journey
+            val pq = PriorityQueue<Triple<Long, Int, Int>>(compareBy { it.first }) // (time, numLegs, stopId)
 
-            for (route in allRoutes) {
-                val stopsOnRoute = stopsByRouteId[route.id] ?: continue
-                val startIndex = stopsOnRoute.indexOfFirst { it.busStopId == startStop.id }
-                val endIndex = stopsOnRoute.indexOfFirst { it.busStopId == endStop.id }
+            // 3. Set starting point
+            minTime[startStop.id to 0] = 0L
+            bestJourneyTo[startStop.id to 0] = Journey(emptyList(), 0L, 0.0)
+            pq.add(Triple(0L, 0, startStop.id))
 
-                if (startIndex != -1 && endIndex != -1 && startIndex < endIndex) {
-                    val segment = stopsOnRoute.subList(startIndex, endIndex)
-                    val travelTime = segment.sumOf { it.timeToNext }
-                    if (travelTime < minDirectTime) {
-                        minDirectTime = travelTime
-                        val vehicle = allVehicles.find { it.routeId == route.id }
-                        if (vehicle != null) {
-                            bestDirectInfo = FastestRouteInfo(
-                                vehicle = vehicle,
-                                totalTime = travelTime,
-                                totalDistance = segment.sumOf { it.distanceToNext }
-                            )
+            // 4. Run Dijkstra's algorithm
+            while (pq.isNotEmpty()) {
+                val (currentTime, currentLegs, currentStopId) = pq.poll()!!
+
+                if (currentTime > minTime.getValue(currentStopId to currentLegs)) {
+                    continue
+                }
+
+                if (currentLegs >= 5) {
+                    continue // Stop expanding if transfer limit is reached
+                }
+
+                val currentJourney = bestJourneyTo.getValue(currentStopId to currentLegs)
+                val routesThroughCurrent = stopsByRouteId.filterValues {
+                    it.any { rs -> rs.busStopId == currentStopId }
+                }
+
+                for ((routeId, stopsOnThisRoute) in routesThroughCurrent) {
+                    val startIndexOnRoute = stopsOnThisRoute.indexOfFirst { it.busStopId == currentStopId }
+
+                    for (i in (startIndexOnRoute + 1) until stopsOnThisRoute.size) {
+                        val nextStopId = stopsOnThisRoute[i].busStopId
+                        val legSegment = stopsOnThisRoute.subList(startIndexOnRoute, i)
+                        val legTime = legSegment.sumOf { it.timeToNext }
+                        val legDistance = legSegment.sumOf { it.distanceToNext }
+
+                        val newTotalTime = currentTime + legTime
+                        val newNumLegs = currentJourney.legs.size + 1
+
+                        if (newTotalTime < minTime.getValue(nextStopId to newNumLegs)) {
+                            minTime[nextStopId to newNumLegs] = newTotalTime
+
+                            val vehicle = allVehicles.find { it.routeId == routeId } ?: continue
+                            val startOfLegEntity = allBusStopsMap[currentStopId] ?: continue
+                            val endOfLegEntity = allBusStopsMap[nextStopId] ?: continue
+
+                            val newLeg = RouteLeg(vehicle, startOfLegEntity, endOfLegEntity, legTime, legDistance)
+                            val newJourney = Journey(currentJourney.legs + newLeg, newTotalTime, currentJourney.totalDistance + legDistance)
+
+                            bestJourneyTo[nextStopId to newNumLegs] = newJourney
+                            pq.add(Triple(newTotalTime, newNumLegs, nextStopId))
                         }
                     }
                 }
             }
 
-            if (bestDirectInfo != null) {
-                _routeResult.value = RouteSearchResult.Direct(bestDirectInfo)
+            // 6. Post-process results to find the best journey
+            val journeysToEnd = bestJourneyTo.entries
+                .filter { it.key.first == endStop.id }
+                .map { it.value }
+
+            if (journeysToEnd.isEmpty()) {
+                _routeResult.value = RouteSearchResult.NotFound
                 return@launch
             }
 
-            // Stage 2: Find One-Transfer Route
-            var minTransferTime = Long.MAX_VALUE
-            var bestTransferInfo: FastestTransferRouteInfo? = null
+            val fastestJourneyOverall = journeysToEnd.minByOrNull { it.totalTime }!!
+            val fastestTimeThreshold = fastestJourneyOverall.totalTime * 1.1
 
-            val startRoutesAndIndices = stopsByRouteId.mapNotNull { (routeId, stops) ->
-                val index = stops.indexOfFirst { it.busStopId == startStop.id }
-                if (index != -1) routeId to index else null
-            }.toMap()
+            val bestJourney = journeysToEnd
+                .sortedBy { it.legs.size }
+                .firstOrNull { it.totalTime <= fastestTimeThreshold }
+                ?: fastestJourneyOverall
 
-            val endRoutesAndIndices = stopsByRouteId.mapNotNull { (routeId, stops) ->
-                val index = stops.indexOfFirst { it.busStopId == endStop.id }
-                if (index != -1) routeId to index else null
-            }.toMap()
-
-            for ((route1Id, startIndex) in startRoutesAndIndices) {
-                val stops1 = stopsByRouteId[route1Id]!!
-                for (i in (startIndex + 1) until stops1.size) {
-                    val transferStopCandidate = allBusStopsMap[stops1[i].busStopId] ?: continue
-
-                    for ((route2Id, endIndex) in endRoutesAndIndices) {
-                        if (route1Id == route2Id) continue
-
-                        val stops2 = stopsByRouteId[route2Id]!!
-                        val transferIndexOnLeg2 = stops2.indexOfFirst { it.busStopId == transferStopCandidate.id }
-
-                        if (transferIndexOnLeg2 != -1 && transferIndexOnLeg2 < endIndex) {
-                            val leg1Segment = stops1.subList(startIndex, i)
-                            val leg1Time = leg1Segment.sumOf { it.timeToNext }
-
-                            val leg2Segment = stops2.subList(transferIndexOnLeg2, endIndex)
-                            val leg2Time = leg2Segment.sumOf { it.timeToNext }
-
-                            val totalTime = leg1Time + leg2Time
-
-                            if (totalTime < minTransferTime) {
-                                minTransferTime = totalTime
-                                val vehicle1 = allVehicles.find { it.routeId == route1Id }
-                                val vehicle2 = allVehicles.find { it.routeId == route2Id }
-
-                                if (vehicle1 != null && vehicle2 != null) {
-                                    bestTransferInfo = FastestTransferRouteInfo(
-                                        vehicle1 = vehicle1,
-                                        vehicle2 = vehicle2,
-                                        transferStop = transferStopCandidate,
-                                        totalTime = totalTime,
-                                        totalDistance = leg1Segment.sumOf { it.distanceToNext } + leg2Segment.sumOf { it.distanceToNext }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            _routeResult.value = if (bestTransferInfo != null) {
-                RouteSearchResult.Transfer(bestTransferInfo)
-            } else {
-                RouteSearchResult.NotFound
-            }
+            _routeResult.value = RouteSearchResult.Found(bestJourney)
         }
     }
 

@@ -29,6 +29,9 @@ fun NewRoute(
 
     var showBusStopDialog by remember { mutableStateOf(false) }
     var showRemoveConfirmation by remember { mutableStateOf<BusStopEntity?>(null) }
+    var showResultDialog by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+    var showAddBusStopDialog by remember { mutableStateOf(false) }
+
 
     Column(modifier = Modifier.padding(16.dp)) {
         // Vehicle selection dropdown
@@ -87,6 +90,14 @@ fun NewRoute(
         // Done button
         Button(
             onClick = {
+                showAddBusStopDialog = false
+                viewModel.onDoneClicked { success ->
+                    showResultDialog = if (success) {
+                        Pair(true, "Changes saved successfully!")
+                    } else {
+                        Pair(false, "Failed to save some changes.")
+                    }
+                }
                 selectedVehicle?.let { vehicle ->
                     if (selectedBusStops.size >= 2) {
                         viewModel.createRoute(vehicle, selectedBusStops)
@@ -149,6 +160,21 @@ fun NewRoute(
             dismissButton = {
                 Button(onClick = { showRemoveConfirmation = null }) {
                     Text("No")
+                }
+            }
+        )
+    }
+    showResultDialog?.let { (success, message) ->
+        AlertDialog(
+            onDismissRequest = { showResultDialog = null },
+            title = { Text(if (success) "Success" else "Error") },
+            text = { Text(message) },
+            confirmButton = {
+                Button(onClick = {
+                    showResultDialog = null
+                    if(success) navController.popBackStack()
+                }) {
+                    Text("OK")
                 }
             }
         )

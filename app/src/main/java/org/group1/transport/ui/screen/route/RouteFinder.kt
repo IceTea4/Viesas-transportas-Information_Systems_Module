@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -40,6 +42,7 @@ fun RouteFinder(
     var selectedStop1 by remember { mutableStateOf<BusStopEntity?>(null) }
     var selectedStop2 by remember { mutableStateOf<BusStopEntity?>(null) }
     val routeResult by viewModel.routeResult.collectAsState()
+    val alternativeRoutes by viewModel.alternativeRoutes.collectAsState()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -85,6 +88,7 @@ fun RouteFinder(
                                     selectedStop1 = stop
                                     expanded1 = false
                                     viewModel.clearFastestRouteInfo()
+                                    viewModel.clearAltRouteInfo()
                                 }
                             )
                         }
@@ -116,6 +120,7 @@ fun RouteFinder(
                                     selectedStop2 = stop
                                     expanded2 = false
                                     viewModel.clearFastestRouteInfo()
+                                    viewModel.clearAltRouteInfo()
                                 }
                             )
                         }
@@ -125,45 +130,130 @@ fun RouteFinder(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            when (val result = routeResult) {
-                is RouteSearchResult.Found -> {
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            result.journey.legs.forEachIndexed { index, leg ->
-                                Text("${index + 1}. Travel with ${leg.vehicle.type} ${leg.vehicle.number} from ${leg.startStop.name} to ${leg.endStop.name}")
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                when (val result = routeResult) {
+                    is RouteSearchResult.Found -> {
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                result.journey.legs.forEachIndexed { index, leg ->
+                                    Text("${index + 1}. Travel with ${leg.vehicle.type} ${leg.vehicle.number} from ${leg.startStop.name} to ${leg.endStop.name}")
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    "Total distance: ${
+                                        String.format(
+                                            "%.2f",
+                                            result.journey.totalDistance
+                                        )
+                                    } km"
+                                )
+                                val minutes =
+                                    TimeUnit.MILLISECONDS.toMinutes(result.journey.totalTime)
+                                val seconds =
+                                    TimeUnit.MILLISECONDS.toSeconds(result.journey.totalTime) % 60
+                                Text("Total travel time: $minutes min $seconds s")
                             }
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text("Total distance: ${String.format("%.2f", result.journey.totalDistance)} km")
-                            val minutes = TimeUnit.MILLISECONDS.toMinutes(result.journey.totalTime)
-                            val seconds = TimeUnit.MILLISECONDS.toSeconds(result.journey.totalTime) % 60
-                            Text("Total travel time: $minutes min $seconds s")
                         }
                     }
-                }
-                is RouteSearchResult.NotFound -> {
-                    if (selectedStop1 != null && selectedStop2 != null) {
-                        Text("No route found between the selected stops.")
-                    }
-                }
-                null -> {}
-            }
 
-            Spacer(modifier = Modifier.weight(1f))
+                    is RouteSearchResult.NotFound -> {
+                        if (selectedStop1 != null && selectedStop2 != null) {
+                            Text("No route found between the selected stops.")
+                        }
+                    }
+
+                    is RouteSearchResult.FoundList -> Unit
+                    null -> {}
+                }
+
+                when (val altResult = alternativeRoutes) {
+                    is RouteSearchResult.FoundList -> {
+                        Column {
+                            Text("Alternative routes:", modifier = Modifier.padding(bottom = 8.dp))
+
+                            altResult.journeys.forEachIndexed { routeIndex, journey ->
+                                Card(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(bottom = 12.dp)
+                                ) {
+                                    Column(modifier = Modifier.padding(16.dp)) {
+                                        Text("Option ${routeIndex + 1}")
+
+                                        journey.legs.forEachIndexed { index, leg ->
+                                            Text("${index + 1}. Travel with ${leg.vehicle.type} ${leg.vehicle.number} from ${leg.startStop.name} to ${leg.endStop.name}")
+                                        }
+
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Text(
+                                            "Total distance: ${
+                                                String.format(
+                                                    "%.2f",
+                                                    journey.totalDistance
+                                                )
+                                            } km"
+                                        )
+                                        val minutes =
+                                            TimeUnit.MILLISECONDS.toMinutes(journey.totalTime)
+                                        val seconds =
+                                            TimeUnit.MILLISECONDS.toSeconds(journey.totalTime) % 60
+                                        Text("Total travel time: $minutes min $seconds s")
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    is RouteSearchResult.NotFound -> {
+                        if (selectedStop1 != null && selectedStop2 != null) {
+                            Text("No alternative routes found.")
+                        }
+                    }
+
+                    is RouteSearchResult.Found -> { /* optional: show single */
+                    }
+
+                    null -> {}
+                }
+
+                Spacer(modifier = Modifier.weight(1f))
+            }
 
             // Third button at the bottom
             Button(
-                onClick = { 
+                onClick = {
                     selectedStop1?.let { start ->
                         selectedStop2?.let { end ->
                             viewModel.findFastestRoute(start, end)
                         }
                     }
-                 },
+                },
                 modifier = Modifier
                     .fillMaxWidth(),
                 enabled = selectedStop1 != null && selectedStop2 != null
             ) {
                 Text("Find route")
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Button(
+                onClick = {
+                    selectedStop1?.let { start ->
+                        selectedStop2?.let { end ->
+                            viewModel.findAlternativeRoutes(start, end)
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = selectedStop1 != null && selectedStop2 != null
+            ) {
+                Text("Find alternative routes")
             }
         }
     }

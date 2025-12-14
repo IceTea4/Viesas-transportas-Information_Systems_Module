@@ -35,6 +35,7 @@ data class Journey(
 
 sealed class RouteSearchResult {
     data class Found(val journey: Journey) : RouteSearchResult()
+    data class FoundList(val journeys: List<Journey>) : RouteSearchResult()
     object NotFound : RouteSearchResult()
 }
 
@@ -55,10 +56,83 @@ class RouteFinderViewModel(
     private val _routeResult = MutableStateFlow<RouteSearchResult?>(null)
     val routeResult = _routeResult.asStateFlow()
 
+    private val _alternativeRoutes = MutableStateFlow<RouteSearchResult?>(null)
+    val alternativeRoutes = _alternativeRoutes.asStateFlow()
+
     init {
         busStopDao.selectAll().onEach {
             _busStops.value = it
         }.launchIn(viewModelScope)
+    }
+
+    fun findAlternativeRoutes(startStop: BusStopEntity, endStop: BusStopEntity) {
+        viewModelScope.launch {
+            _alternativeRoutes.value = null
+
+            val fastestJourney =
+                (routeResult.value as? RouteSearchResult.Found)?.journey
+
+            val alternativeJourneys =
+                findJourneysWithDifferentCriteria(startStop, endStop)
+                    .filterNot { it == fastestJourney }
+                    .sortedBy { it.totalTime }
+                    .take(20)
+
+            _alternativeRoutes.value =
+                if (alternativeJourneys.isEmpty()) {
+                    RouteSearchResult.NotFound
+                } else {
+                    RouteSearchResult.FoundList(alternativeJourneys)
+                }
+        }
+    }
+
+    private suspend fun findJourneysWithDifferentCriteria(
+        startStop: BusStopEntity,
+        endStop: BusStopEntity
+    ): List<Journey> {
+        val allVehicles = vehicleDao.selectAll().first()
+        val allRouteStops = routeBusStopDao.getAllBusStops().first()
+        val allBusStopsMap = _busStops.value.associateBy { it.id }
+        val stopsByRouteId = allRouteStops.groupBy { it.routeId }
+
+        val nearbyStartStops = (findNearbyStops(startStop) + startStop).distinctBy { it.id }
+        val nearbyEndStops = (findNearbyStops(endStop) + endStop).distinctBy { it.id }
+
+        val alternativeJourneys = mutableListOf<Journey>()
+
+        // Iterate through all combinations of nearby start and end stops
+        for (start in nearbyStartStops) {
+            for (end in nearbyEndStops) {
+                for ((routeId, stopsOnThisRoute) in stopsByRouteId) {
+                    val startIndex = stopsOnThisRoute.indexOfFirst { it.busStopId == start.id }
+                    val endIndex = stopsOnThisRoute.indexOfLast { it.busStopId == end.id }
+
+                    if (startIndex != -1 && endIndex != -1 && startIndex < endIndex) {
+                        val legSegment = stopsOnThisRoute.subList(startIndex, endIndex + 1)
+                        val legTime = legSegment.sumOf { it.timeToNext }
+                        val legDistance = legSegment.sumOf { it.distanceToNext }
+
+                        val vehicle = allVehicles.find { it.routeId == routeId } ?: continue
+                        val startOfLegEntity = allBusStopsMap[start.id] ?: continue
+                        val endOfLegEntity = allBusStopsMap[end.id] ?: continue
+
+                        val leg = RouteLeg(vehicle, startOfLegEntity, endOfLegEntity, legTime, legDistance)
+                        val journey = Journey(listOf(leg), legTime, legDistance)
+
+                        alternativeJourneys.add(journey)
+                    }
+                }
+            }
+        }
+
+        return alternativeJourneys
+    }
+
+    private suspend fun findNearbyStops(
+        stop: BusStopEntity
+    ): List<BusStopEntity> {
+        return busStopDao.getNearbyStops(stop.id)
     }
 
     fun findFastestRoute(startStop: BusStopEntity, endStop: BusStopEntity) {
@@ -269,5 +343,9 @@ class RouteFinderViewModel(
 
     fun clearFastestRouteInfo() {
         _routeResult.value = null
+    }
+
+    fun clearAltRouteInfo() {
+        _alternativeRoutes.value = null
     }
 }

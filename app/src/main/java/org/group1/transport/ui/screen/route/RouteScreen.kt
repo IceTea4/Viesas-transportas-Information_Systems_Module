@@ -69,7 +69,7 @@ fun RouteScreen(navController: NavHostController) {
                 .padding(innerPadding)
                 .fillMaxSize()
         ) {
-            Text("route")
+            Text("future route map page")
             Spacer(Modifier.weight(1f))
             Button(
                 onClick = {

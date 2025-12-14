@@ -90,18 +90,19 @@ fun NewRoute(
         // Done button
         Button(
             onClick = {
-                showAddBusStopDialog = false
+                selectedVehicle?.let { vehicle ->
+                    if (selectedBusStops.size >= 2) {
+                        viewModel.createRoute(vehicle, selectedBusStops)
+//                        navController.popBackStack()
+                    }
+                }
+//                showAddBusStopDialog = false
+
                 viewModel.onDoneClicked { success ->
                     showResultDialog = if (success) {
                         Pair(true, "Changes saved successfully!")
                     } else {
                         Pair(false, "Failed to save some changes.")
-                    }
-                }
-                selectedVehicle?.let { vehicle ->
-                    if (selectedBusStops.size >= 2) {
-                        viewModel.createRoute(vehicle, selectedBusStops)
-                        navController.popBackStack()
                     }
                 }
             },

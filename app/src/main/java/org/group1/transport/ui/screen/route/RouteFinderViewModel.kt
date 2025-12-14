@@ -72,9 +72,13 @@ class RouteFinderViewModel(
             val fastestJourney =
                 (routeResult.value as? RouteSearchResult.Found)?.journey
 
+            val fastestRouteId = fastestJourney?.routeId
+
             val alternativeJourneys =
                 findJourneysWithDifferentCriteria(startStop, endStop)
-                    .filterNot { it == fastestJourney }
+                    .filterNot { journey ->
+                        fastestRouteId != null && journey.routeId == fastestRouteId
+                    }
                     .sortedBy { it.totalTime }
                     .take(20)
 
@@ -118,7 +122,12 @@ class RouteFinderViewModel(
                         val endOfLegEntity = allBusStopsMap[end.id] ?: continue
 
                         val leg = RouteLeg(vehicle, startOfLegEntity, endOfLegEntity, legTime, legDistance)
-                        val journey = Journey(listOf(leg), legTime, legDistance)
+                        val journey = Journey(
+                            legs = listOf(leg),
+                            totalTime = legTime,
+                            totalDistance = legDistance,
+                            routeId = routeId
+                        )
 
                         alternativeJourneys.add(journey)
                     }

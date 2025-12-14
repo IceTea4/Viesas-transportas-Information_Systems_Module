@@ -32,6 +32,6 @@ interface VehicleDao {
     @Query("SELECT * FROM vehicles WHERE number = :number")
     suspend fun getByNumber(number: String): VehicleEntity?
 
-    @Query("SELECT * FROM vehicles ORDER BY id DESC")
+    @Query("SELECT * FROM vehicles ORDER BY id ASC")
     fun selectAll(): Flow<List<VehicleEntity>>
 }

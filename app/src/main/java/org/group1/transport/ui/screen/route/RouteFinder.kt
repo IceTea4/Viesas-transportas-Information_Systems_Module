@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -42,9 +40,6 @@ fun RouteFinder(
     var selectedStop1 by remember { mutableStateOf<BusStopEntity?>(null) }
     var selectedStop2 by remember { mutableStateOf<BusStopEntity?>(null) }
     val routeResult by viewModel.routeResult.collectAsState()
-    val alternativeRoutes by viewModel.alternativeRoutes.collectAsState()
-
-    val scrollState = rememberScrollState()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -68,173 +63,107 @@ fun RouteFinder(
                 .padding(innerPadding)
                 .padding(16.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(scrollState)
-            ) {
-                // First dropdown
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    Button(
-                        onClick = { expanded1 = !expanded1 },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(selectedStop1?.name ?: "Pasirinkite stotelę")
-                    }
+            // First dropdown
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = { expanded1 = !expanded1 },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(selectedStop1?.name ?: "Choose the first stop")
+                }
 
-                    DropdownMenu(
-                        expanded = expanded1,
-                        onDismissRequest = { expanded1 = false },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        busStops.forEach { stop ->
-                            if (stop != selectedStop2) {
-                                DropdownMenuItem(
-                                    text = { Text(stop.name) },
-                                    onClick = {
-                                        selectedStop1 = stop
-                                        expanded1 = false
-                                        viewModel.clearFastestRouteInfo()
-                                    }
-                                )
-                            }
+                DropdownMenu(
+                    expanded = expanded1,
+                    onDismissRequest = { expanded1 = false },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    busStops.forEach { stop ->
+                        if (stop != selectedStop2) {
+                            DropdownMenuItem(
+                                text = { Text(stop.name) },
+                                onClick = {
+                                    selectedStop1 = stop
+                                    expanded1 = false
+                                    viewModel.clearFastestRouteInfo()
+                                }
+                            )
                         }
                     }
                 }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    Button(
-                        onClick = { expanded2 = !expanded2 },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(selectedStop2?.name ?: "Pasirinkite stotelę")
-                    }
-
-                    DropdownMenu(
-                        expanded = expanded2,
-                        onDismissRequest = { expanded2 = false },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        busStops.forEach { stop ->
-                            if (stop != selectedStop1) {
-                                DropdownMenuItem(
-                                    text = { Text(stop.name) },
-                                    onClick = {
-                                        selectedStop2 = stop
-                                        expanded2 = false
-                                        viewModel.clearFastestRouteInfo()
-                                        viewModel.clearAlternativeRoutes()
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                when (val result = routeResult) {
-                    is RouteSearchResult.Direct -> {
-                        Card(modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Text("Tiesioginis maršrutas:")
-                                Text("Transporto priemonės tipas: ${result.info.vehicle.type}")
-                                Text("Transporto priemonės numeris: ${result.info.vehicle.number}")
-                                Text(
-                                    "Atstumas: ${
-                                        String.format(
-                                            "%.2f",
-                                            result.info.totalDistance
-                                        )
-                                    } km"
-                                )
-                                val minutes = TimeUnit.MILLISECONDS.toMinutes(result.info.totalTime)
-                                val seconds =
-                                    TimeUnit.MILLISECONDS.toSeconds(result.info.totalTime) % 60
-                                Text("Kelionės laikas: $minutes min $seconds s")
-                            }
-                        }
-                    }
-
-                    is RouteSearchResult.Transfer -> {
-                        Card(modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Text("Maršrutas su persėdimu:")
-                                Text("1. Važiuokite su ${result.info.vehicle1.type} ${result.info.vehicle1.number} iki stotelės ${result.info.transferStop.name}")
-                                Text("2. Persėskite į ${result.info.vehicle2.type} ${result.info.vehicle2.number}")
-                                Text(
-                                    "Visas atstumas: ${
-                                        String.format(
-                                            "%.2f",
-                                            result.info.totalDistance
-                                        )
-                                    } km"
-                                )
-                                val minutes = TimeUnit.MILLISECONDS.toMinutes(result.info.totalTime)
-                                val seconds =
-                                    TimeUnit.MILLISECONDS.toSeconds(result.info.totalTime) % 60
-                                Text("Visas kelionės laikas: $minutes min $seconds s")
-                            }
-                        }
-                    }
-
-                    is RouteSearchResult.NotFound -> {
-                        if (selectedStop1 != null && selectedStop2 != null) {
-                            Text("Tiesioginio maršruto arba maršruto su vienu persėdimu nerasta.")
-                        }
-                    }
-
-                    null -> Unit
-                }
-
-                if (alternativeRoutes.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text("Alternative routes:")
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    alternativeRoutes.forEach { opt ->
-                        Card(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Text(opt.toString())
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
             }
 
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Second dropdown
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = { expanded2 = !expanded2 },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(selectedStop2?.name ?: "Choose the last stop")
+                }
+
+                DropdownMenu(
+                    expanded = expanded2,
+                    onDismissRequest = { expanded2 = false },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    busStops.forEach { stop ->
+                        if (stop != selectedStop1) {
+                            DropdownMenuItem(
+                                text = { Text(stop.name) },
+                                onClick = {
+                                    selectedStop2 = stop
+                                    expanded2 = false
+                                    viewModel.clearFastestRouteInfo()
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            when (val result = routeResult) {
+                is RouteSearchResult.Found -> {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            result.journey.legs.forEachIndexed { index, leg ->
+                                Text("${index + 1}. Travel with ${leg.vehicle.type} ${leg.vehicle.number} from ${leg.startStop.name} to ${leg.endStop.name}")
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text("Total distance: ${String.format("%.2f", result.journey.totalDistance)} km")
+                            val minutes = TimeUnit.MILLISECONDS.toMinutes(result.journey.totalTime)
+                            val seconds = TimeUnit.MILLISECONDS.toSeconds(result.journey.totalTime) % 60
+                            Text("Total travel time: $minutes min $seconds s")
+                        }
+                    }
+                }
+                is RouteSearchResult.NotFound -> {
+                    if (selectedStop1 != null && selectedStop2 != null) {
+                        Text("No route found between the selected stops.")
+                    }
+                }
+                null -> {}
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            // Third button at the bottom
             Button(
-                onClick = {
+                onClick = { 
                     selectedStop1?.let { start ->
                         selectedStop2?.let { end ->
                             viewModel.findFastestRoute(start, end)
                         }
                     }
-                },
-                modifier = Modifier.fillMaxWidth(),
+                 },
+                modifier = Modifier
+                    .fillMaxWidth(),
                 enabled = selectedStop1 != null && selectedStop2 != null
             ) {
-                Text("Rasti maršrutą")
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Button(
-                onClick = {
-                    selectedStop1?.let { start ->
-                        selectedStop2?.let { end ->
-                            viewModel.findAlternativeRoutes(start, end)
-                        }
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = selectedStop1 != null && selectedStop2 != null
-            ) {
-                Text("Find alternative routes")
+                Text("Find route")
             }
         }
     }

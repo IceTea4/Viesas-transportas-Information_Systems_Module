@@ -25,6 +25,8 @@ class NewRouteViewModel(
     private val routeBusStopDao: RouteBusStopDao
 ) : ViewModel() {
 
+
+    private var saveSuccess = true
     private val _vehicles = MutableStateFlow<List<VehicleEntity>>(emptyList())
     val vehicles = _vehicles.asStateFlow()
 
@@ -49,6 +51,11 @@ class NewRouteViewModel(
 //            if (busStop in currentStops) currentStops else
                 currentStops + busStop
         }
+    }
+
+    fun onDoneClicked(callback: (Boolean) -> Unit) {
+        callback(saveSuccess)
+        saveSuccess = true // Reset for next time
     }
 
     fun removeBusStop(busStop: BusStopEntity) {

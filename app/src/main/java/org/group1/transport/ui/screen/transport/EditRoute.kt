@@ -24,6 +24,7 @@ fun EditRoute(
     val allBusStops by viewModel.allBusStops.collectAsState()
     var showAddBusStopDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
+    var showResultDialog by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
 
     LaunchedEffect(routeId) {
         viewModel.loadRoute(routeId)
@@ -62,7 +63,9 @@ fun EditRoute(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text("Stop ${details.routeBusStop.routeStopNumber}: ${details.busStopName}")
-                    IconButton(onClick = { viewModel.removeBusStop(details.routeBusStop) }) {
+                    IconButton(onClick = {
+                        viewModel.removeBusStop(details.routeBusStop)
+                    }) {
                         Icon(Icons.Default.Delete, contentDescription = "Remove Bus Stop")
                     }
                 }
@@ -72,7 +75,15 @@ fun EditRoute(
         Spacer(modifier = Modifier.height(16.dp))
 
         Button(
-            onClick = { navController.popBackStack() },
+            onClick = { showAddBusStopDialog = false
+                viewModel.onDoneClicked { success ->
+                    showResultDialog = if (success) {
+                        Pair(true, "Changes saved successfully!")
+                    } else {
+                        Pair(false, "Failed to save some changes.")
+                    }
+                }
+            },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Done")
@@ -95,7 +106,10 @@ fun EditRoute(
                     items(selectableBusStops) { busStop ->
                         Text(busStop.name, modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { viewModel.addBusStop(routeId, busStop) }
+                            .clickable { 
+                                viewModel.addBusStop(routeId, busStop)
+                                showAddBusStopDialog = false
+                             }
                             .padding(16.dp)
                         )
                     }
@@ -117,9 +131,14 @@ fun EditRoute(
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.deleteRoute(routeId)
-                        showDeleteConfirmation = false
-                        navController.popBackStack()
+                        viewModel.deleteRoute(routeId) { success ->
+                           if(success) {
+                               showResultDialog = Pair(true, "Route deleted successfully.")
+                               showDeleteConfirmation = false
+                           } else {
+                                showResultDialog = Pair(false, "Failed to delete route.")
+                           }
+                        }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
@@ -129,6 +148,22 @@ fun EditRoute(
             dismissButton = {
                 Button(onClick = { showDeleteConfirmation = false }) {
                     Text("Cancel")
+                }
+            }
+        )
+    }
+    
+    showResultDialog?.let { (success, message) ->
+        AlertDialog(
+            onDismissRequest = { showResultDialog = null },
+            title = { Text(if (success) "Success" else "Error") },
+            text = { Text(message) },
+            confirmButton = {
+                Button(onClick = { 
+                    showResultDialog = null
+                    if(success) navController.popBackStack()
+                }) {
+                    Text("OK")
                 }
             }
         )

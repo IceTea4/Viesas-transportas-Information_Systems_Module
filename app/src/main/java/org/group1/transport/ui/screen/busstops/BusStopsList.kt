@@ -20,6 +20,7 @@ fun BusStopsList(
     busstops: List<BusStopEntity>,
     onTap: (BusStopEntity) -> Unit,
     onDelete: (BusStopEntity) -> Unit,
+    canDelete: Boolean,
     listSate: LazyListState,
     modifier: Modifier = Modifier
 ) {
@@ -32,17 +33,28 @@ fun BusStopsList(
             items = busstops,
             key = { it.id.toString() },
         ) { busstop ->
-            SwipeToDelete(
-                key = busstop.id.toString(),
-                onDelete = { onDelete(busstop) },
-                modifier = Modifier.fillMaxWidth()
-                    .clickable(onClick = { onTap(busstop) })
-            ) {
+            if (canDelete) {
+                SwipeToDelete(
+                    key = busstop.id.toString(),
+                    onDelete = { onDelete(busstop) },
+                    modifier = Modifier.fillMaxWidth()
+                        .clickable(onClick = { onTap(busstop) })
+                ) {
+                    Text(
+                        text = busstop.name,
+                        modifier = Modifier
+                            .padding(MaterialTheme.dimensions.paddingSmall),
+                        //color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
+            } else {
                 Text(
                     text = busstop.name,
                     modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = { onTap(busstop) })
                         .padding(MaterialTheme.dimensions.paddingSmall),
-                    //color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.titleLarge,
                 )
             }

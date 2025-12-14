@@ -62,7 +62,9 @@ fun BusStopsScreen(
         },
         floatingActionButton = {
             FloatingAdd {
-                navController.navigate(route = "busstopCreate")
+                if (state.isAdmin) {
+                    navController.navigate(route = "busstopCreate")
+                }
             }
         },
         floatingActionButtonPosition = FabPosition.End
@@ -120,6 +122,7 @@ fun BusStopsScreen(
                         onDelete = { busstop ->
                             busstopToDelete = busstop
                         },
+                        canDelete = state.isAdmin,
                         listSate = listState,
                         modifier = Modifier.fillMaxSize()
                             .padding(top = MaterialTheme.dimensions.paddingSmall)
@@ -129,18 +132,31 @@ fun BusStopsScreen(
         }
     }
 
-    busstopToDelete?.let { busstop ->
+    if (state.isAdmin) {
+        busstopToDelete?.let { busstop ->
+            ConfirmationDialog(
+                title = stringResource(R.string.confirm_delete),
+                text = stringResource(R.string.delete_question, busstop.name),
+                onCancel = { busstopToDelete = null },
+                onConfirm = {
+                    model.deleteBusStop(busstop)
+                    busstopToDelete = null
+                },
+                confirmText = stringResource(R.string.delete)
+            )
+        }
+    }
+
+    state.message?.let { msg ->
         ConfirmationDialog(
-            title = stringResource(R.string.confirm_delete),
-            text = stringResource(R.string.delete_question, busstop.name),
-            onCancel = { busstopToDelete = null },
-            onConfirm = {
-                model.deleteBusStop(busstop)
-                busstopToDelete = null
-            },
-            confirmText = stringResource(R.string.delete)
+            title = "Message",
+            text = msg,
+            onCancel = model::dismissMessage,
+            onConfirm = model::dismissMessage,
+            confirmText = "OK"
         )
     }
+
 
     LaunchedEffect(state.filter) {
         listState.scrollToItem(0)

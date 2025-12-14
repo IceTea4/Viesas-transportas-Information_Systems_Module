@@ -29,7 +29,7 @@ val uiModule = module {
         BusStopCreateModel(get())
     }
     viewModel {
-        BusStopsModel(get())
+        BusStopsModel(get(), get())
     }
     viewModel {
         BusStopViewModel(get(), get())

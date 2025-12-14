@@ -236,15 +236,10 @@ class RouteFinderViewModel(
      * Only saves if user is logged in and has notifications enabled.
      */
     private suspend fun saveRouteReminderMessage(journey: Journey) {
-        // TODO: Uncomment after login feature is implemented by teammate
-        // val userId = SessionManager.loggedInUserId.first() ?: return
-        // val user = userDao.select(userId).first()
-        // if (!user.notifications) return // User has notifications disabled
-
-        // Temporary: Use first user for testing (remove after login is implemented)
-        val allUsers = userDao.selectAll().first()
-        if (allUsers.isEmpty()) return
-        val userId = allUsers.first().id
+        // Get the logged-in user
+        val userId = SessionManager.loggedInUserId.first() ?: return // Not logged in, don't save
+        val user = userDao.select(userId).first()
+        if (!user.notifications) return // User has notifications disabled
 
         // Build route content description
         val routeContent = buildString {

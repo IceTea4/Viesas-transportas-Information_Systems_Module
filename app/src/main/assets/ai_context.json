@@ -1,44 +1,33 @@
 {
   "app_name": "Viešas Transportas",
-  "app_description": "A public transportation app for viewing bus routes, stops, and scheduling trips",
-  "features": {
-    "routes": "Users can view and search for bus routes",
-    "bus_stops": "Users can view bus stop locations and schedules",
-    "trips": "Users can plan and save trips with departure and arrival times",
-    "tickets": "Users can purchase and manage tickets",
-    "notifications": "Users receive notifications 5 minutes before their trips",
-    "support": "Users can contact support via email or chat with AI assistant"
+  "app_description": "Public transportation app for routes, stops, trips and tickets",
+  "navigation": {
+    "bottom_bar": ["route", "busstops", "transport"],
+    "support_icons": ["settings", "notifications", "operator", "help"],
+    "screens": {
+      "route": "Main map with routes",
+      "busstops": "List of bus stops",
+      "transport": "Vehicle management",
+      "support/setting": "Toggle notifications on/off",
+      "support/notifications": "View all notifications",
+      "support/operator": "Contact support form",
+      "support/help": "AI chat assistant"
+    }
   },
   "common_issues": {
-    "login_issues": "Check your username and password. Make sure you have an account registered.",
-    "notification_not_working": "Go to Settings > Enable Notifications. Make sure app has notification permissions in device settings.",
-    "trip_not_showing": "Trips are associated with your user account. Make sure you're logged in.",
-    "ticket_activation": "Tickets can be activated from the Tickets section. Check if ticket hasn't expired.",
-    "route_not_found": "Try searching with different keywords or check if the route is available for your selected date.",
-    "app_crashes": "Try clearing app cache or reinstalling the app. Make sure you have the latest version."
+    "login": "Check username/password, register if needed",
+    "notifications": "Settings > Enable Notifications, check device permissions",
+    "trip_not_showing": "Make sure you're logged in",
+    "route_not_found": "Try different keywords or date"
   },
-  "contact_info": {
-    "email": "support@transport.com",
-    "phone": "+370 600 00000",
-    "working_hours": "Mon-Fri 8:00-18:00"
+  "contact": {
+    "email": "linas.danusevicius@ktu.edu",
+    "phone": "+370 600 00000"
   },
   "faq": [
-    {
-      "question": "How do I plan a trip?",
-      "answer": "Go to the Route screen, enter your starting point and destination, select the date and time, then tap 'Find Route'."
-    },
-    {
-      "question": "How do I enable notifications?",
-      "answer": "Go to Support > Settings and toggle on 'Push Notifications'. You'll receive alerts 5 minutes before your trips."
-    },
-    {
-      "question": "How do I contact support?",
-      "answer": "Go to Support > Contact Support, fill in the form with your issue, and click 'Send'. You can also use this AI chat for quick help."
-    },
-    {
-      "question": "How do I buy a ticket?",
-      "answer": "Navigate to the Tickets section, select your route and trip, then proceed to purchase."
-    }
+    {"q": "Plan trip?", "a": "Route screen > enter start/destination > Find Route"},
+    {"q": "Enable notifications?", "a": "Support > Settings > toggle Push Notifications"},
+    {"q": "Contact support?", "a": "Support > Operator > fill form > Send"},
+    {"q": "Buy ticket?", "a": "Tickets section > select route/trip > purchase"}
   ]
 }
-

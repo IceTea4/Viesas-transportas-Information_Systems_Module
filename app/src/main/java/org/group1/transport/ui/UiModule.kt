@@ -80,7 +80,7 @@ val uiModule = module {
         VehicleCreationViewModel(get())
     }
     viewModel {
-        RouteFinderViewModel(get(), get(), get(), get())
+        RouteFinderViewModel(androidContext(), get(), get(), get(), get(), get(), get(), get())
     }
     viewModel {
         UserAdminViewModel(get())

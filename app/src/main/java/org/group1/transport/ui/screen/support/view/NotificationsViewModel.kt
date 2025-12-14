@@ -36,6 +36,9 @@ class NotificationsViewModel(
     private val _isAdmin = MutableStateFlow(false)
     val isAdmin: StateFlow<Boolean> = _isAdmin.asStateFlow()
 
+    private val _isLoggedIn = MutableStateFlow(false)
+    val isLoggedIn: StateFlow<Boolean> = _isLoggedIn.asStateFlow()
+
     init {
         loadNotifications()
     }
@@ -44,24 +47,21 @@ class NotificationsViewModel(
         viewModelScope.launch {
             _isLoading.value = true
 
-            // TODO: Uncomment after login feature is implemented by teammate
-            // val userId = SessionManager.loggedInUserId.first()
-            // if (userId != null) {
-            //     val currentUser = userDao.select(userId).first()
-            //     _isAdmin.value = currentUser.role == Role.ADMINISTRATOR
-            //
-            //     if (_isAdmin.value) {
-            //         // Admin sees all notifications from all users
-            //         loadAllNotifications()
-            //     } else {
-            //         // Regular user sees only their notifications
-            //         loadUserNotifications(userId)
-            //     }
-            // }
+            val userId = SessionManager.loggedInUserId.first()
+            _isLoggedIn.value = userId != null
 
-            // Temporary: Load all notifications without login check
-            _isAdmin.value = true // Temporary: treat as admin for testing
-            loadAllNotifications()
+            if (userId != null) {
+                val currentUser = userDao.select(userId).first()
+                _isAdmin.value = currentUser.role == Role.ADMINISTRATOR
+
+                if (_isAdmin.value) {
+                    // Admin sees all notifications from all users
+                    loadAllNotifications()
+                } else {
+                    // Regular user sees only their notifications
+                    loadUserNotifications(userId)
+                }
+            }
 
             _isLoading.value = false
         }

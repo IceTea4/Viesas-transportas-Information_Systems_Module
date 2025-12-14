@@ -35,7 +35,7 @@ class SupportOperatorViewModel(
 ) : ViewModel() {
 
     companion object {
-        const val OPERATOR_EMAIL = "support@transport.com"
+        const val OPERATOR_EMAIL = "linas.danusevicius@ktu.edu"
     }
 
     private val _state = MutableStateFlow(SupportTicketState())

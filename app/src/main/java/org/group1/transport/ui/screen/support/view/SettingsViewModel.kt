@@ -27,12 +27,16 @@ class SettingsViewModel(
     private val _showConfirmation = MutableStateFlow<String?>(null)
     val showConfirmation: StateFlow<String?> = _showConfirmation.asStateFlow()
 
+    private val _isLoggedIn = MutableStateFlow(false)
+    val isLoggedIn: StateFlow<Boolean> = _isLoggedIn.asStateFlow()
+
     init { loadSettings() }
 
     private fun loadSettings() {
         viewModelScope.launch {
             _isLoading.value = true
             val userId = SessionManager.loggedInUserId.first()
+            _isLoggedIn.value = userId != null
             if (userId != null) {
                 val user = userDao.select(userId).first()
                 _notificationsEnabled.value = user.notifications

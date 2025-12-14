@@ -23,7 +23,9 @@ data class HelpChatState(
     val isLoading: Boolean = false,
     val isChatEnded: Boolean = false,
     val endReason: String? = null, // "SOLVED" or "UNSOLVABLE"
-    val error: String? = null
+    val error: String? = null,
+    val isLoggedIn: Boolean = false,
+    val isCheckingLogin: Boolean = true
 )
 
 class HelpChatViewModel(
@@ -36,8 +38,22 @@ class HelpChatViewModel(
     val state: StateFlow<HelpChatState> = _state.asStateFlow()
 
     init {
-        // Add initial greeting message
-        addBotMessage("Hello! I'm your AI assistant for Viešas Transportas app. How can I help you today?")
+        checkLoginAndInitialize()
+    }
+
+    private fun checkLoginAndInitialize() {
+        viewModelScope.launch {
+            val userId = SessionManager.loggedInUserId.first()
+            val isLoggedIn = userId != null
+            _state.value = _state.value.copy(
+                isLoggedIn = isLoggedIn,
+                isCheckingLogin = false
+            )
+            if (isLoggedIn) {
+                // Add initial greeting message only if logged in
+                addBotMessage("Hello! I'm your AI assistant for Viešas Transportas app. How can I help you today?")
+            }
+        }
     }
 
     fun updateInput(text: String) {

@@ -1,5 +1,9 @@
 package org.group1.transport.ui.screen.route
 
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -9,6 +13,9 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.group1.transport.db.*
+import org.group1.transport.notification.RouteReminderReceiver
+import java.time.LocalTime
+import java.util.Date
 import java.util.PriorityQueue
 
 data class RouteLeg(
@@ -22,7 +29,8 @@ data class RouteLeg(
 data class Journey(
     val legs: List<RouteLeg>,
     val totalTime: Long,
-    val totalDistance: Double
+    val totalDistance: Double,
+    val routeId: Int? = null // Store route ID for message linking
 )
 
 sealed class RouteSearchResult {
@@ -31,10 +39,14 @@ sealed class RouteSearchResult {
 }
 
 class RouteFinderViewModel(
+    private val context: Context,
     private val busStopDao: BusStopDao,
     private val routeDao: RouteDao,
     private val routeBusStopDao: RouteBusStopDao,
-    private val vehicleDao: VehicleDao
+    private val vehicleDao: VehicleDao,
+    private val userDao: UserDao,
+    private val messageDao: MessageDao,
+    private val userMessageDao: UserMessageDao
 ) : ViewModel() {
 
     private val _busStops = MutableStateFlow<List<BusStopEntity>>(emptyList())
@@ -106,7 +118,12 @@ class RouteFinderViewModel(
                             val endOfLegEntity = allBusStopsMap[nextStopId] ?: continue
 
                             val newLeg = RouteLeg(vehicle, startOfLegEntity, endOfLegEntity, legTime, legDistance)
-                            val newJourney = Journey(currentJourney.legs + newLeg, newTotalTime, currentJourney.totalDistance + legDistance)
+                            val newJourney = Journey(
+                                legs = currentJourney.legs + newLeg,
+                                totalTime = newTotalTime,
+                                totalDistance = currentJourney.totalDistance + legDistance,
+                                routeId = routeId
+                            )
 
                             bestJourneyTo[nextStopId to newNumLegs] = newJourney
                             pq.add(Triple(newTotalTime, newNumLegs, nextStopId))
@@ -134,6 +151,119 @@ class RouteFinderViewModel(
                 ?: fastestJourneyOverall
 
             _routeResult.value = RouteSearchResult.Found(bestJourney)
+
+            // Save route reminder message if user is logged in
+            saveRouteReminderMessage(bestJourney)
+        }
+    }
+
+    /**
+     * Saves a route reminder message to the database and schedules a notification.
+     * Only saves if user is logged in and has notifications enabled.
+     */
+    private suspend fun saveRouteReminderMessage(journey: Journey) {
+        // TODO: Uncomment after login feature is implemented by teammate
+        // val userId = SessionManager.loggedInUserId.first() ?: return
+        // val user = userDao.select(userId).first()
+        // if (!user.notifications) return // User has notifications disabled
+
+        // Temporary: Use first user for testing (remove after login is implemented)
+        val allUsers = userDao.selectAll().first()
+        if (allUsers.isEmpty()) return
+        val userId = allUsers.first().id
+
+        // Build route content description
+        val routeContent = buildString {
+            append("Route found! ")
+            journey.legs.forEachIndexed { index, leg ->
+                if (index > 0) append(" → ")
+                append("${leg.startStop.name}")
+                if (index == journey.legs.lastIndex) {
+                    append(" → ${leg.endStop.name}")
+                }
+            }
+            append("\nVehicles: ")
+            journey.legs.forEach { leg ->
+                append("${leg.vehicle.type} ${leg.vehicle.number}, ")
+            }
+            append("\nTotal distance: ${String.format("%.2f", journey.totalDistance)} km")
+        }
+
+        // Set event time to 1 minute from now
+        val eventTime = LocalTime.now()
+        val dateUntilEvent = Date(System.currentTimeMillis() + 60_000) // 1 minute from now
+
+        // Create message entity
+        val messageEntity = MessageEntity(
+            title = "Recent route reminder",
+            content = routeContent,
+            dateUntilEvent = dateUntilEvent,
+            eventTime = eventTime,
+            messageType = MessageType.ROUTE_MESSAGE,
+            fkTrip = null,
+            fkRoute = journey.routeId
+        )
+
+        // Insert message and get its ID
+        val messageId = messageDao.insert(messageEntity).toInt()
+
+        // Create user message entity
+        val userMessageEntity = UserMessageEntity(
+            status = "UNREAD",
+            priority = false,
+            fkUser = userId,
+            fkMessage = messageId
+        )
+
+        val userMessageId = userMessageDao.insert(userMessageEntity).toInt()
+
+        // Schedule notification for 1 minute from now
+        scheduleRouteReminderNotification(
+            userMessageId = userMessageId,
+            title = "Recent route reminder",
+            content = routeContent,
+            triggerTimeMillis = dateUntilEvent.time
+        )
+    }
+
+    /**
+     * Schedules a notification to be sent at the specified time.
+     * When clicked, it will navigate to the Notifications screen.
+     */
+    private fun scheduleRouteReminderNotification(
+        userMessageId: Int,
+        title: String,
+        content: String,
+        triggerTimeMillis: Long
+    ) {
+        val intent = Intent(context, RouteReminderReceiver::class.java).apply {
+            putExtra("notification_id", userMessageId)
+            putExtra("title", title)
+            putExtra("content", content)
+        }
+
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            userMessageId,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+
+        try {
+            alarmManager.setExactAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                triggerTimeMillis,
+                pendingIntent
+            )
+        } catch (e: SecurityException) {
+            // If exact alarm permission is not granted, use inexact alarm
+            alarmManager.set(
+                AlarmManager.RTC_WAKEUP,
+                triggerTimeMillis,
+                pendingIntent
+            )
         }
     }
 

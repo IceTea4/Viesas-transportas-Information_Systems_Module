@@ -28,7 +28,7 @@ class TripNotificationScheduler(
 ) {
 
     companion object {
-        const val NOTIFICATION_LEAD_TIME_MINUTES = 5
+        const val NOTIFICATION_LEAD_TIME_MINUTES = 1
     }
 
     /**

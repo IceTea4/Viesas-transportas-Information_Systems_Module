@@ -46,7 +46,7 @@ class GeminiApiService(private val context: Context) {
     private val apiKey = BuildConfig.GEMINI_API_KEY
 
     companion object {
-        private const val BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent"
+        private const val BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
     }
 
     /**

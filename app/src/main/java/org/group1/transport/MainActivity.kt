@@ -54,8 +54,10 @@ class MainActivity : ComponentActivity() {
     private val vehicleDao: VehicleDao by inject()
     private val messageDao: MessageDao by inject()
     private val userMessageDao: UserMessageDao by inject()
+    private val routeBusStopDao: RouteBusStopDao by inject()
 
     private var initialRoute: String? = null
+    private var pendingNavigationRoute: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,10 +88,20 @@ class MainActivity : ComponentActivity() {
             AppTheme {
                 val navController = rememberNavController()
 
-                // Navigate to notifications screen if opened from notification
+                // Navigate to notifications screen if opened from notification AND user is logged in
                 androidx.compose.runtime.LaunchedEffect(initialRoute) {
                     initialRoute?.let { route ->
-                        navController.navigate(route)
+                        // Check if user is already logged in
+                        val userId = SessionManager.loggedInUserId.value
+                        if (userId != null) {
+                            // User is logged in, navigate directly to notifications
+                            navController.navigate(route) {
+                                popUpTo("login") { inclusive = true }
+                            }
+                        }
+                        // If not logged in, the LoginScreen will handle navigation after login
+                        // Store the route for after login
+                        pendingNavigationRoute = route
                         initialRoute = null
                     }
                 }
@@ -100,8 +112,18 @@ class MainActivity : ComponentActivity() {
                 ) {
                     composable(route = "login") {
                         LoginScreen(navController) {
-                            navController.navigate("route"){
-                                popUpTo("login"){ inclusive = true}
+                            // After successful login, check if there's a pending route from notification
+                            val pendingRoute = pendingNavigationRoute
+                            pendingNavigationRoute = null
+
+                            if (pendingRoute != null) {
+                                navController.navigate(pendingRoute) {
+                                    popUpTo("login") { inclusive = true }
+                                }
+                            } else {
+                                navController.navigate("route") {
+                                    popUpTo("login") { inclusive = true }
+                                }
                             }
                         }
                     }
@@ -115,13 +137,13 @@ class MainActivity : ComponentActivity() {
                         org.group1.transport.ui.screen.support.view.SupportSettingScreen(navController = navController)
                     }
                     composable(route = "support/notifications") {
-                        org.group1.transport.ui.screen.support.view.SupportNotificationsScreen()
+                        org.group1.transport.ui.screen.support.view.SupportNotificationsScreen(navController = navController)
                     }
                     composable(route = "support/operator") {
                         org.group1.transport.ui.screen.support.view.SupportOperatorScreen()
                     }
                     composable(route = "support/help") {
-                        org.group1.transport.ui.screen.support.view.SupportHelpChatScreen()
+                        org.group1.transport.ui.screen.support.view.SupportHelpChatScreen(navController = navController)
                     }
                     composable(route = "transport") {
                         TransportScreen(navController)
@@ -281,7 +303,7 @@ class MainActivity : ComponentActivity() {
                 endAddress = "End Address $it",
                 creationDate = Date(),
                 departureTime = LocalTime.now(),
-                arrivalTime = LocalTime.now().plusHours(1),
+                arrivalTime = LocalTime.now().plusMinutes(1),
                 duration = 60,
                 distance = 10.0,
                 transferCount = 1,
@@ -297,6 +319,41 @@ class MainActivity : ComponentActivity() {
                 totalDistance = Random.nextDouble(5.0, 25.0)
             ))
         }
+
+        // Create a specific route from Bus Stop 1 to Bus Stop 10
+        val testRouteId = routeDao.insert(RouteEntity(
+            start = "Bus Stop 1",
+            end = "Bus Stop 10",
+            totalDuration = 600L, // 10 minutes
+            totalDistance = 5.0 // 5 km
+        )).toInt()
+
+        // Add only Bus Stop 1 and Bus Stop 10 to this route
+        routeBusStopDao.insert(RouteBusStopEntity(
+            routeStopNumber = 1,
+            distanceToNext = 5.0,
+            timeToNext = 600L,
+            routeId = testRouteId,
+            busStopId = busStopIds[0].toInt() // Bus Stop 1
+        ))
+        routeBusStopDao.insert(RouteBusStopEntity(
+            routeStopNumber = 2,
+            distanceToNext = 0.0,
+            timeToNext = 0L,
+            routeId = testRouteId,
+            busStopId = busStopIds[9].toInt() // Bus Stop 10
+        ))
+
+        // Create a vehicle for this test route
+        vehicleDao.insert(VehicleEntity(
+            number = "TEST-1-10",
+            year = Calendar.getInstance().time,
+            seats = 40,
+            standingSpots = 20,
+            type = VehicleType.BUS,
+            tripId = tripIds.first().toInt(),
+            routeId = testRouteId
+        ))
 
         // 10 random vehicles
         val vehicleIds = (1..10).map {

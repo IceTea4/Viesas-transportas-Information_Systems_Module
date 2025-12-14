@@ -56,4 +56,12 @@ interface BusStopDao {
 
     @Query("SELECT * FROM busstop ORDER BY name ASC")
     fun selectAll(): Flow<List<BusStopEntity>>
+
+    @Query("""
+        SELECT * FROM busstop 
+        WHERE id IN (
+            SELECT nearId FROM busstop_crossref WHERE stopId = :stopId
+        )
+    """)
+    suspend fun getNearbyStops(stopId: Int): List<BusStopEntity>
 }
